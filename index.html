@@ -74,11 +74,10 @@ h1{font-size:17px;font-weight:500}
 .ad{display:flex;gap:8px;align-items:center}.ad i{flex:none;width:28px;height:28px;border-radius:6px}.ad input{font-weight:600!important}
 .ra{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.ra b{display:block;font-size:25px;line-height:1.1}.ra span{font-size:14px;color:var(--mut);line-height:1.2;display:block}
 .cu{height:14px;background:var(--line);border-radius:3px;overflow:hidden;position:relative}.cu i{position:absolute;inset:0 auto 0 0}.cu u{position:absolute;inset:0 auto 0 0;border-right:3px solid var(--ink)}
-.iz{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}.iz label{font-size:14px;color:var(--mut)}
-.tam{grid-column:1/-1}select{min-height:44px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.sec{display:grid;gap:8px}.sec button{display:flex;justify-content:space-between;gap:12px;align-items:center;text-align:left;font-weight:500}.sec b{text-align:right;overflow-wrap:anywhere}
+select{min-height:44px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 .cip{display:flex;flex-wrap:wrap;gap:6px}.cip button{font-weight:500;padding:4px 12px}
 .ay2{font-size:14px;color:var(--mut)}
-@media(max-width:420px){.iz button{grid-column:1/-1}}
 dialog{border:0;border-radius:14px;padding:20px;width:min(420px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0005}
 dialog h3{font-size:21px;margin-bottom:12px}dialog fieldset{border:0;padding:0;margin:0 0 14px}dialog legend{font-weight:600;padding:0 0 4px}
 dialog label{display:flex;align-items:center;gap:10px;min-height:44px}dialog input{width:20px;height:20px;accent-color:#40505f;flex:none}dialog label i{width:14px;height:14px;border-radius:4px}
@@ -102,10 +101,10 @@ dialog label{display:flex;align-items:center;gap:10px;min-height:44px}dialog inp
 
 <style>
 #ig{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:14px}#ig span{text-align:center;font-size:14px;color:var(--mut)}
-#ig button{padding:0;font-weight:500}#ig button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:700}
+#ig button{padding:0;font-weight:500}#ig button.bas{outline:3px solid #8aa0b6;outline-offset:1px}#ig button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:700}
 #idl p{color:var(--mut);font-size:14px;margin-bottom:12px}
 </style>
-<dialog id="idl"><h3 id="it"></h3><p>Nöbet istemediği günlere dokunun. Seçimi kaldırmak için yeniden dokunun. Soluk günlerde izin veya eğitim var.</p><div id="ig"></div><button class="go" id="ik">Tamam</button></dialog>
+<dialog id="idl"><h3 id="it"></h3><p id="ip" role="status"></p><div id="ig"></div><button id="is" style="margin-bottom:8px">Hepsini kaldır</button><button class="go" id="ik">Tamam</button></dialog>
 
 <script>
 {
@@ -209,13 +208,10 @@ function yillik(){let G=0;const R=AY.map((ad,a)=>{const k=keyOf(Y,a),h=(k===key?
   $('yn').textContent='Bir kişinin izinsiz ve eğitimsiz çalışması gereken saat. Yalnızca hafta içine denk gelen tatiller düşülür; arefe günleri tam iş günü sayılır.'+(Y===2027?'':' Bu yılın dini bayramları kayıtlı değil, takvimde güne dokunup resmi tatil olarak işaretleyin.')}
 function aralik(a){const o=[];a=[...a].sort((x,y)=>x-y);for(const d of a){const s=o[o.length-1];if(s&&s[1]===d-1)s[1]=d;else o.push([d,d])}return o}
 function kisiler(){const I=S.drivers.map(x=>ist(x.id)),mx=Math.max(1,...I.map(i=>Math.max(i.r,i.w)))*1.04,lo=keyOf(Y,A);
-  const es={};$('kis').querySelectorAll('select,input[type=date]').forEach(e=>es[e.id]=[e.min||'',e.value]);
   $('kis').innerHTML=S.drivers.map((x,j)=>{const i=I[j];return`<div class="ki"><div class="ad"><input type="text" style="background:${TON[x.c%4]}" id="ad-${x.id}" data-ad="${x.id}" maxlength="24" aria-label="Sürücü adı" value="${esc(x.name)}"></div>
 <div class="ra"><div><b>${i.n}</b><span>nöbet${i.y?`, ${i.y>1?i.y+' kez ':''}+12 saat`:''}</span></div><div><b>${i.r}</b><span>gereken saat</span></div><div class="f"><b>${i.f>0?'+':''}${i.f}</b><span>${i.f<0?'eksik':'fazla'} mesai</span></div><div><b>${i.h}</b><span>hafta sonu / tatil</span></div></div>
 <div class="cu" role="img" aria-label="${i.w} saat nöbet, ${i.r} saat gereken"><i style="width:${i.w/mx*100}%;background:#b4bbc4"></i><u style="width:${i.r/mx*100}%"></u></div>
-${i.e?`<p class="ay2">${i.e} iş günü eğitim, ${i.e*8} saat çalışılmış sayıldı</p>`:''}<div class="iz"><button class="tam" data-ist="${x.id}">${(M.istek?.[x.id]||[]).length?`İstemediği günler: ${aralik(M.istek[x.id]).map(([a,c])=>a===c?a:a+"–"+c).join(", ")} ${AY[A]}`:"Nöbet istemediği günleri seç"}</button><label class="tam">İzin veya eğitim<select id="t-${x.id}">${['leave','egt'].map(t=>`<option value="${t}">${TUR[t][1]}</option>`).join('')}</select></label><label>Başlangıç<input type="date" id="b-${x.id}" min="${lo}-01" max="${lo}-${N()}" value="${lo}-01"></label><label>Bitiş<input type="date" id="s-${x.id}" min="${lo}-01" max="${lo}-${N()}" value="${lo}-01"></label><button data-izin="${x.id}">Ekle</button></div>
-${['leave','egt'].some(t=>M[t]?.[x.id]?.length)?`<div class="cip">${['leave','egt'].map(t=>aralik(M[t]?.[x.id]||[]).map(([a,c])=>`<button data-kal="${x.id},${a},${c}" aria-label="${a}–${c} ${TUR[t][1]} kaydını kaldır">${a===c?a:a+'–'+c} ${AY[A]} ${TUR[t][0]} ✕</button>`).join('')).join('')}</div>`:''}</div>`}).join('');
-  for(const i in es){const e=$(i);if(e&&(e.min||'')===es[i][0])e.value=es[i][1]}}
+${i.e?`<p class="ay2">${i.e} iş günü eğitim, ${i.e*8} saat çalışılmış sayıldı</p>`:''}<div class="sec">${[['leave','Yıllık izin'],['egt','Eğitim'],['istek','İstemediği günler']].map(([t,ad])=>{const g=M[t]?.[x.id]||[];return`<button data-sec="${x.id}" data-t="${t}"><span>${ad}</span><b>${g.length?aralik(g).map(([a,c])=>a===c?a:a+'–'+c).join(', ')+' '+AY[A]:'Seç'}</b></button>`}).join('')}</div></div>`}).join('');}
 
 // --- işlemler ---
 function dagitim(tohum){const n=N(),ids=S.drivers.map(x=>x.id),avail=[],special=[],fixed={},req={},pen={};
@@ -231,13 +227,9 @@ $('geri').onclick=()=>gec(-1);$('ileri').onclick=()=>gec(1);
 $('dagit').onclick=()=>degis(()=>dagitim(Math.random()*2**32));
 $('temiz').onclick=()=>ready&&degis(()=>{M.duty={};M.stale=false});
 $('undo').onclick=()=>{const g=geri.pop();if(!g)return;if(g.k!==key)git(+g.k.slice(0,4),+g.k.slice(5)-1);M=g.m;kayAy();ciz()};
-$('kis').addEventListener('change',e=>{if(e.target.id.startsWith('b-')){const b=$('s-'+e.target.id.slice(2));if(b.value<e.target.value)b.value=e.target.value;return}
-  const i=e.target.dataset.ad;if(!i||!ready)return;D(i).name=e.target.value=e.target.value.trim()||'Adsız';kayS();adDegisti=true;ciz();adDegisti=false});
+$('kis').addEventListener('change',e=>{const i=e.target.dataset.ad;if(!i||!ready)return;D(i).name=e.target.value=e.target.value.trim()||'Adsız';kayS();adDegisti=true;ciz();adDegisti=false});
 $('kis').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!ready)return;const q=t.dataset;
-  if(q.ist){istK=q.ist;istCiz();$('idl').showModal()}
-  else if(q.izin){const f=x=>$(x+q.izin).value,b=f('b-'),s=f('s-');if(b.slice(0,7)!==key||s.slice(0,7)!==key){bilgi(t,'Bu aydan tarih seçin');return}
-    let a=+b.slice(8),z=+s.slice(8);if(z<a)[a,z]=[z,a];const tur=$('t-'+q.izin).value;degis(()=>{for(let d=a;d<=z;d++)durumYaz(q.izin,d,tur)})}
-  else if(q.kal){const [i,a,z]=q.kal.split(',');degis(()=>{for(let d=+a;d<=+z;d++)durumYaz(i,d,null)})}});
+  if(q.sec){secK=q.sec;secT=q.t;bas=null;secCiz();$('idl').showModal()}});
 $('cal').addEventListener('click',e=>{const t=e.target.closest('[data-d]');if(!t||!ready)return;acik=+t.dataset.d;pencere();$('dlg').showModal()});
 function pencere(){const d=acik,p=nob(d);$('dt').textContent=`${d} ${AY[A]} ${GN[hg(d)]}${M.hol[d]?', '+M.hol[d]:''}`;$('dh').checked=!!M.hol[d];
   const eng=i=>izinli(i,d)?'izinli':izinYakin(i,d)?'izin öncesi 3 gün':var_('egt',i,d)?'eğitimde':yarinEgt(i,d)?'ertesi gün eğitimde':var_('istek',i,d)?'istemiyor':dinlen(d-1).includes(i)?'önceki gün nöbetçi':kim(d+1).some(x=>x.id===i)?'ertesi gün nöbetçi':dinlen(d-2).includes(i)?'2 gün önce nöbetçi':kim(d+2).some(x=>x.id===i)?'2 gün sonra nöbetçi':'';
@@ -250,10 +242,16 @@ $('dlg').addEventListener('change',e=>{const t=e.target,d=acik,f=t.id;degis(()=>
   else if(f==='dh'){if(t.checked)M.hol[d]=DINI[key+'-'+p2(d)]||SABIT[p2(A+1)+'-'+p2(d)]||'Resmi tatil';else delete M.hol[d];M.stale=true}
   else durumYaz(t.dataset.i,d,t.value||null)});
   pencere();$(f)?.focus()});
-let istK=null;
-function istCiz(){$('it').textContent=`${D(istK).name}, ${AY[A]} ${Y}`;
-  $('ig').innerHTML=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'].map(x=>`<span>${x}</span>`).join('')+'<div></div>'.repeat((hg(1)+6)%7)+Array.from({length:N()},(_,i)=>{const t=durum(istK,i+1);return`<button data-g="${i+1}" aria-pressed="${t==='istek'}" ${t&&t!=='istek'?'disabled':''}>${i+1}</button>`}).join('')}
-$('ig').addEventListener('click',e=>{const g=+e.target.dataset?.g;if(!g)return;degis(()=>durumYaz(istK,g,var_('istek',istK,g)?null:'istek'));istCiz();$('ig').querySelector(`[data-g="${g}"]`).focus()});
+let secK=null,secT='istek',bas=null; // bas: aralığın ilk günü, son gün bekleniyor
+function secCiz(){const ar=secT!=='istek',v=M[secT]?.[secK]||[];$('it').textContent=`${D(secK).name}, ${TUR[secT][1].toLocaleLowerCase('tr')}`;
+  $('ip').textContent=!ar?`${AY[A]} ${Y}. Nöbet istemediği günlere dokunun, kaldırmak için yeniden dokunun.`:bas?`Başlangıç ${bas} ${AY[A]}. Şimdi son güne dokunun. Tek günse Tamam’a basın.`:`${AY[A]} ${Y}. İlk güne, sonra son güne dokunun. Seçili güne dokununca o gün kalkar.`;
+  $('ig').innerHTML=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'].map(x=>`<span>${x}</span>`).join('')+'<div></div>'.repeat((hg(1)+6)%7)+Array.from({length:N()},(_,i)=>{const t=durum(secK,i+1);return`<button data-g="${i+1}" class="${bas===i+1?'bas':''}" aria-pressed="${t===secT}" ${t&&t!==secT&&t!=='istek'?'disabled':''}>${i+1}</button>`}).join('');
+  $('is').disabled=!v.length}
+$('ig').addEventListener('click',e=>{const g=+e.target.dataset?.g;if(!g)return;const var1=var_(secT,secK,g);
+  if(secT!=='istek'&&bas&&bas!==g){const a=Math.min(bas,g),z=Math.max(bas,g);bas=null;degis(()=>{for(let d=a;d<=z;d++){const t=durum(secK,d);if(!t||t==='istek')durumYaz(secK,d,secT)}})}
+  else{bas=var1||secT==='istek'?null:g;degis(()=>durumYaz(secK,g,var1?null:secT))}
+  secCiz();$('ig').querySelector(`[data-g="${g}"]`).focus()});
+$('is').onclick=()=>{bas=null;degis(()=>{for(const d of [...(M[secT]?.[secK]||[])])durumYaz(secK,d,null)});secCiz()};
 $('ik').onclick=()=>$('idl').close();$('idl').onclick=e=>{if(disari(e,$('idl')))$('idl').close()};
 for(const [i,t] of [['o1',-1],['o0',0]])$(i).onchange=e=>{const v=e.target.value;if(!ready||v==='=')return ciz();
   const q=new Date(Y,A-1,1),k=keyOf(q.getFullYear(),q.getMonth()),m=ALL[k]?cl(ALL[k]):bos(k),d=gun(Y,A-1)+t;
