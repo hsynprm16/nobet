@@ -97,7 +97,7 @@ dialog label{display:flex;align-items:center;gap:10px;min-height:44px}dialog inp
 <section id="yil"><div class="in"><h2 id="yb"></h2><table><thead><tr><th>Ay</th><th class="s">İş günü</th><th class="s">Saat</th><th>Düşülen tatiller</th></tr></thead><tbody id="yt"></tbody><tfoot id="yf"></tfoot></table><p class="not" id="yn"></p></div></section>
 <section class="alt" id="ydk"><div class="in"><h2>Yedek</h2><p class="not" style="padding-bottom:12px">Tüm aylar, isimler ve istekler tek bir metne dönüşür. Başka telefona taşımak için metni orada yapıştırıp yükleyin.</p>
 <div class="bar" style="padding-top:0"><button id="yk">Yedeği kopyala</button><button id="yy">Yedek yükle</button></div>
-<div id="yal" hidden><textarea id="ym" rows="4" aria-label="Yedek metni" placeholder="Yedek metnini buraya yapıştırın" style="width:100%;font:16px/1.4 inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"></textarea><button class="go" id="yt2">Yükle ve şu ankinin yerine koy</button></div></div></section>
+<div id="yal" hidden><textarea id="ym" rows="4" aria-label="Yedek metni" placeholder="Yedek metnini buraya yapıştırın" style="width:100%;font-family:inherit;font-size:16px;line-height:1.4;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"></textarea><button class="go" id="yt2">Yükle ve şu ankinin yerine koy</button></div></div></section>
 <dialog id="dlg"><h3 id="dt"></h3><fieldset id="dn"></fieldset><fieldset id="di"></fieldset><fieldset><legend>Gün</legend><label><input type="checkbox" id="dh"> Resmi tatil</label></fieldset><button class="go" id="dk">Tamam</button></dialog>
 
 <style>
@@ -178,6 +178,7 @@ const kayAy=()=>{ALL[key]=M;kaydet('months/'+key,M)},kayS=()=>kaydet('settings/m
 function degis(f){geri.push({k:key,m:cl(M)});if(geri.length>40)geri.shift();f();kayAy();ciz()}
 
 // --- çizim ---
+let adDegisti=false;
 function ciz(){
   $('ay').textContent=AY[A]+' '+Y;let is=0,top=0;for(let d=1;d<=N();d++)if(saat(d)){is++;top+=saat(d)}
   $('ozet').textContent=`${is} iş günü, kişi başı ${top} saat mesai. ${N()} nöbet, toplam ${N()*24} saat.`;
@@ -196,7 +197,7 @@ function ciz(){
   $('uyari').innerHTML=(eski&&dolu?'İzin, eğitim, istek, tatil veya önceki ayın nöbetçisi değişti. Saatleri yeniden eşitlemek için “Yeniden dağıt”a basın.':'Bakmanız gereken günler var:')+(L.length?'<ul>'+L.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'');
   oncekiCiz();yillik();$('fm').hidden=!dolu;$('fl').innerHTML=S.drivers.map(x=>{const f=gor?gor.f[x.c]:ist(x.id).f;return`<button data-v="${x.id}" aria-pressed="${vur===x.id}" style="background:${TON[x.c%4]}"><span>${hece(x.name)}</span><b>${f<0?'eksik '+-f:f} saat</b></button>`}).join('');
   $('dagit').textContent=dolu?'Yeniden dağıt':'Nöbetleri dağıt';$('dagit').disabled=!ready;$('undo').disabled=!geri.length;
-  if(!($('kis').contains(document.activeElement)&&document.activeElement.type==='text'))kisiler()}
+  if(!adDegisti&&!($('kis').contains(document.activeElement)&&document.activeElement.type==='text'))kisiler()}
 function oncekiCiz(){const g=gun(Y,A-1),ad=AY[(A+11)%12];
   [[-1,'o1','oa'],[0,'o0','ob']].forEach(([t,i,l])=>{const k=kim(t);$(l).textContent=`${g+t} ${ad}`;
     $(i).innerHTML='<option value="">Seçilmedi</option>'+(k[1]?`<option value="=" selected>${esc(k.map(x=>D(x.id).name).join(' / '))}</option>`:'')+S.drivers.map(x=>`<option value="${x.id}" ${!k[1]&&k[0]?.id===x.id?'selected':''}>${esc(x.name)}</option>`).join('')});
@@ -231,11 +232,11 @@ $('dagit').onclick=()=>degis(()=>dagitim(Math.random()*2**32));
 $('temiz').onclick=()=>ready&&degis(()=>{M.duty={};M.stale=false});
 $('undo').onclick=()=>{const g=geri.pop();if(!g)return;if(g.k!==key)git(+g.k.slice(0,4),+g.k.slice(5)-1);M=g.m;kayAy();ciz()};
 $('kis').addEventListener('change',e=>{if(e.target.id.startsWith('b-')){const b=$('s-'+e.target.id.slice(2));if(b.value<e.target.value)b.value=e.target.value;return}
-  const i=e.target.dataset.ad;if(!i||!ready)return;D(i).name=e.target.value.trim()||'Adsız';kayS();ciz()});
+  const i=e.target.dataset.ad;if(!i||!ready)return;D(i).name=e.target.value=e.target.value.trim()||'Adsız';kayS();adDegisti=true;ciz();adDegisti=false});
 $('kis').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!ready)return;const q=t.dataset;
   if(q.ist){istK=q.ist;istCiz();$('idl').showModal()}
-  else if(q.izin){const f=x=>$(x+q.izin).value,b=f('b-'),s=f('s-');if(b.slice(0,7)!==key||s.slice(0,7)!==key){t.textContent='Bu aydan tarih seçin';return}
-    let a=+b.slice(8),z=+s.slice(8);if(z<a)[a,z]=[z,a];const t=$('t-'+q.izin).value;degis(()=>{for(let d=a;d<=z;d++)durumYaz(q.izin,d,t)})}
+  else if(q.izin){const f=x=>$(x+q.izin).value,b=f('b-'),s=f('s-');if(b.slice(0,7)!==key||s.slice(0,7)!==key){bilgi(t,'Bu aydan tarih seçin');return}
+    let a=+b.slice(8),z=+s.slice(8);if(z<a)[a,z]=[z,a];const tur=$('t-'+q.izin).value;degis(()=>{for(let d=a;d<=z;d++)durumYaz(q.izin,d,tur)})}
   else if(q.kal){const [i,a,z]=q.kal.split(',');degis(()=>{for(let d=+a;d<=+z;d++)durumYaz(i,d,null)})}});
 $('cal').addEventListener('click',e=>{const t=e.target.closest('[data-d]');if(!t||!ready)return;acik=+t.dataset.d;pencere();$('dlg').showModal()});
 function pencere(){const d=acik,p=nob(d);$('dt').textContent=`${d} ${AY[A]} ${GN[hg(d)]}${M.hol[d]?', '+M.hol[d]:''}`;$('dh').checked=!!M.hol[d];
@@ -253,12 +254,12 @@ let istK=null;
 function istCiz(){$('it').textContent=`${D(istK).name}, ${AY[A]} ${Y}`;
   $('ig').innerHTML=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'].map(x=>`<span>${x}</span>`).join('')+'<div></div>'.repeat((hg(1)+6)%7)+Array.from({length:N()},(_,i)=>{const t=durum(istK,i+1);return`<button data-g="${i+1}" aria-pressed="${t==='istek'}" ${t&&t!=='istek'?'disabled':''}>${i+1}</button>`}).join('')}
 $('ig').addEventListener('click',e=>{const g=+e.target.dataset?.g;if(!g)return;degis(()=>durumYaz(istK,g,var_('istek',istK,g)?null:'istek'));istCiz();$('ig').querySelector(`[data-g="${g}"]`).focus()});
-$('ik').onclick=()=>$('idl').close();$('idl').onclick=e=>{if(e.target===$('idl'))$('idl').close()};
+$('ik').onclick=()=>$('idl').close();$('idl').onclick=e=>{if(disari(e,$('idl')))$('idl').close()};
 for(const [i,t] of [['o1',-1],['o0',0]])$(i).onchange=e=>{const v=e.target.value;if(!ready||v==='=')return ciz();
   const q=new Date(Y,A-1,1),k=keyOf(q.getFullYear(),q.getMonth()),m=ALL[k]?cl(ALL[k]):bos(k),d=gun(Y,A-1)+t;
   if(v)m.duty[d]={d:v,l:true};else delete m.duty[d];ALL[k]=m;kaydet('months/'+k,m);
   degis(()=>{M.stale=true})};
-$('dk').onclick=()=>$('dlg').close();$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
+$('dk').onclick=()=>$('dlg').close();const disari=(e,x)=>{const q=x.getBoundingClientRect();return e.target===x&&(e.clientX<q.left||e.clientX>q.right||e.clientY<q.top||e.clientY>q.bottom)};$('dlg').onclick=e=>{if(disari(e,$('dlg')))$('dlg').close()};
 $('fl').addEventListener('click',e=>{const v=e.target.closest('[data-v]')?.dataset.v;if(!v)return;vur=vur===v?null:v;ciz()});
 const bilgi=(b,t)=>{const o=b.textContent;b.textContent=t;b.disabled=true;setTimeout(()=>{b.textContent=o;b.disabled=false},1800)};
 $('kopya').onclick=async()=>{const s=[`${AY[A]} ${Y} nöbet listesi`,''];for(let d=1;d<=N();d++)s.push(`${p2(d)}.${p2(A+1)} ${GN[hg(d)]}: ${yazi(d)||'-'}`);s.push('');S.drivers.forEach(x=>{const i=ist(x.id);s.push(`${x.name}: ${i.n} nöbet, ${i.y?i.y+' yarım nöbet (12 saat), ':''}${i.e?i.e+' gün eğitim, ':''}${i.w} saat (gereken ${i.r}, ${i.f<0?'eksik':'fazla'} ${Math.abs(i.f)})`)});
