@@ -226,7 +226,7 @@ const gec=f=>{if(ready&&!ALL[key]&&Object.keys(M.duty).length)kayAy();git(Y,A+f)
 $('geri').onclick=()=>gec(-1);$('ileri').onclick=()=>gec(1);
 $('dagit').onclick=()=>degis(()=>dagitim(Math.random()*2**32));
 $('temiz').onclick=()=>ready&&degis(()=>{M.duty={};M.stale=false});
-$('undo').onclick=()=>{const g=geri.pop();if(!g)return;if(g.k!==key)git(+g.k.slice(0,4),+g.k.slice(5)-1);M=g.m;kayAy();ciz()};
+$('undo').onclick=()=>{const g=geri.pop();if(!g)return;if(g.o){ALL[g.o.k]=g.o.m;kaydet('months/'+g.o.k,g.o.m)}if(g.k!==key)git(+g.k.slice(0,4),+g.k.slice(5)-1);M=g.m;kayAy();ciz()};
 $('kis').addEventListener('change',e=>{const i=e.target.dataset.ad;if(!i||!ready)return;D(i).name=e.target.value=e.target.value.trim()||'Adsız';kayS();adDegisti=true;ciz();adDegisti=false});
 $('kis').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!ready)return;const q=t.dataset;
   if(q.sec){secK=q.sec;secT=q.t;bas=null;secCiz();$('idl').showModal()}});
@@ -254,9 +254,9 @@ $('ig').addEventListener('click',e=>{const g=+e.target.dataset?.g;if(!g)return;c
 $('is').onclick=()=>{bas=null;degis(()=>{for(const d of [...(M[secT]?.[secK]||[])])durumYaz(secK,d,null)});secCiz()};
 $('ik').onclick=()=>$('idl').close();$('idl').onclick=e=>{if(disari(e,$('idl')))$('idl').close()};
 for(const [i,t] of [['o1',-1],['o0',0]])$(i).onchange=e=>{const v=e.target.value;if(!ready||v==='=')return ciz();
-  const q=new Date(Y,A-1,1),k=keyOf(q.getFullYear(),q.getMonth()),m=ALL[k]?cl(ALL[k]):bos(k),d=gun(Y,A-1)+t;
+  const q=new Date(Y,A-1,1),k=keyOf(q.getFullYear(),q.getMonth()),m=ALL[k]?cl(ALL[k]):bos(k),o={k,m:cl(m)},d=gun(Y,A-1)+t;
   if(v)m.duty[d]={d:v,l:true};else delete m.duty[d];ALL[k]=m;kaydet('months/'+k,m);
-  degis(()=>{M.stale=true})};
+  degis(()=>{M.stale=true});geri[geri.length-1].o=o}; // geri al önceki ayı da döndürür
 $('dk').onclick=()=>$('dlg').close();const disari=(e,x)=>{const q=x.getBoundingClientRect();return e.target===x&&(e.clientX<q.left||e.clientX>q.right||e.clientY<q.top||e.clientY>q.bottom)};$('dlg').onclick=e=>{if(disari(e,$('dlg')))$('dlg').close()};
 $('fl').addEventListener('click',e=>{const v=e.target.closest('[data-v]')?.dataset.v;if(!v)return;vur=vur===v?null:v;ciz()});
 const bilgi=(b,t)=>{const o=b.textContent;b.textContent=t;b.disabled=true;setTimeout(()=>{b.textContent=o;b.disabled=false},1800)};
@@ -271,7 +271,7 @@ const kod=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify
 const coz=t=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.trim().replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
 $('pay').hidden=!APP;
 $('pay').onclick=async()=>{const L=S.drivers.slice(0,4);let s='',g='';for(let d=1;d<=N();d++){const k=kim(d);s+=L.findIndex(x=>x.id===k[0]?.id)+1;g+=L.findIndex(x=>x.id===k[1]?.id)+1}
-  const url=location.origin+location.pathname+'#l='+kod({k:key,n:L.map(x=>x.name),s,g,f:L.map(x=>ist(x.id).f)}),title=`${AY[A]} ${Y} nöbet listesi`;
+  const url=location.origin+location.pathname+'#l='+kod({k:key,n:L.map(x=>x.name),s,g,h:M.hol,f:L.map(x=>ist(x.id).f)}),title=`${AY[A]} ${Y} nöbet listesi`;
   if(navigator.share)try{await navigator.share({title,text:title,url});return}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(url);bilgi($('pay'),'Link kopyalandı')}catch(e){bilgi($('pay'),'Paylaşılamadı')}};
 $('yk').onclick=async()=>{try{await navigator.clipboard.writeText(kod({v:1,S,ALL:{...ALL,[key]:M}}));bilgi($('yk'),'Kopyalandı')}catch(e){bilgi($('yk'),'Kopyalanamadı')}};
@@ -280,19 +280,20 @@ $('yt2').onclick=()=>{if(!ready)return;let o;const G=x=>{const t={};for(const i 
   try{o=coz($('ym').value);const D4=o.S.drivers.slice(0,4).map((x,i)=>{if(!/^s\w+$/.test(x.id))throw 0;return{id:x.id,name:String(x.name).slice(0,24),c:i}});if(D4.length<2)throw 0;const Z={};
     for(const k in o.ALL){if(!/^20\d\d-(0[1-9]|1[0-2])$/.test(k))continue;const m=o.ALL[k],y={},h={};for(const d in m.duty||{})if(+d>=1&&+d<=31&&D4.some(x=>x.id===m.duty[d].d)){y[+d]={d:m.duty[d].d,l:!!m.duty[d].l};const g=m.duty[d].n;if(D4.some(x=>x.id===g))y[+d].n=g}for(const d in m.hol||{})if(+d>=1&&+d<=31)h[+d]=String(m.hol[d]).slice(0,60);
       Z[k]={hol:h,duty:y,leave:G(m.leave),egt:G(m.egt),istek:G(m.istek),stale:!!m.stale}}
+    for(const k in ALL)Z[k]??=bos(k); // yedekte olmayan aylar boşalır
     S={drivers:D4};kayS();for(const k in Z){ALL[k]=Z[k];kaydet('months/'+k,Z[k])}}catch(e){bilgi($('yt2'),'Bu metin geçerli bir yedek değil');return}
   geri=[];$('ym').value='';$('yal').hidden=true;git(Y,A);bilgi($('yy'),'Yüklendi')};
 function gorunum(t){let o;try{o=coz(t);if(!/^20\d\d-(0[1-9]|1[0-2])$/.test(o.k)||!Array.isArray(o.n)||typeof o.s!=='string')return false}catch(e){return false}
   S={drivers:o.n.slice(0,4).map((n,i)=>({id:'s'+(i+1),name:String(n).slice(0,24),c:i}))};gor={f:S.drivers.map((_,i)=>Number(o.f?.[i])||0)};
-  const m=bos(o.k);[...o.s].slice(0,31).forEach((c,i)=>{if(S.drivers[c-1]){m.duty[i+1]={d:'s'+c,l:false};const g=String(o.g||'')[i];if(S.drivers[g-1])m.duty[i+1].n='s'+g}});ALL={[o.k]:m};document.body.classList.add('gor');$('kendi').hidden=false;git(+o.k.slice(0,4),+o.k.slice(5)-1);document.title=$('ay').textContent+' nöbet listesi';return true}
+  const m=bos(o.k);if(o.h&&typeof o.h==='object'){m.hol={};for(const d in o.h)if(+d>=1&&+d<=31)m.hol[+d]=String(o.h[d]).slice(0,60)}[...o.s].slice(0,31).forEach((c,i)=>{if(S.drivers[c-1]){m.duty[i+1]={d:'s'+c,l:false};const g=String(o.g||'')[i];if(S.drivers[g-1])m.duty[i+1].n='s'+g}});ALL={[o.k]:m};document.body.classList.add('gor');$('kendi').hidden=false;git(+o.k.slice(0,4),+o.k.slice(5)-1);document.title=$('ay').textContent+' nöbet listesi';return true}
 
 // --- açılış ---
-function hazir(ilk,not){ready=true;$('durum').textContent=not;git(Y,A);if(ilk&&!Object.keys(M.duty).length){dagitim(2027);ciz()}}
-function yerel(not){try{const s=localStorage.getItem('nobet:settings/main');if(s)S=JSON.parse(s);for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('nobet:months/'))ALL[k.slice(13)]=JSON.parse(localStorage.getItem(k))}}catch(e){}hazir(!Object.keys(ALL).length,not)}
+function hazir(not){ready=true;$('durum').textContent=not;git(Y,A)}
+function yerel(not){try{const s=localStorage.getItem('nobet:settings/main');if(s)S=JSON.parse(s);for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('nobet:months/'))ALL[k.slice(13)]=JSON.parse(localStorage.getItem(k))}}catch(e){}hazir(not)}
 async function ac(){let b=null;try{b=await window.claude?.use?.('db')}catch(e){}
   if(!b)return yerel('Kayıtlar bu telefonda tutulur.');
   let a1=false,s1=false;const tm=setTimeout(()=>{if(!ready)$('durum').textContent='Kayıtlara ulaşılamıyor. Bağlantınızı kontrol edip sayfayı yeniden açın.'},10000);
-  const bak=()=>{if(a1&&s1&&!ready){clearTimeout(tm);db=b;hazir(!Object.keys(ALL).length,'Değişiklikler otomatik kaydedilir.')}else if(ready&&!$('dlg').open&&!$('idl').open){if(ALL[key]&&!bek['months/'+key])M=cl(ALL[key]);ciz()}};
+  const bak=()=>{if(a1&&s1&&!ready){clearTimeout(tm);db=b;hazir('Değişiklikler otomatik kaydedilir.')}else if(ready&&!$('dlg').open&&!$('idl').open){if(ALL[key]&&!bek['months/'+key])M=cl(ALL[key]);ciz()}};
   const hata=()=>{$('durum').textContent='Kayıtlara ulaşılamıyor. Sayfayı yeniden açın.'};
   b.doc('settings/main').onSnapshot(s=>{if(!s.exists&&s.metadata?.fromCache)return;if(s.exists&&!bek['settings/main'])S=cl(s.data());s1=true;bak()},hata);
   b.collection('months').onSnapshot(s=>{if(!s.docs.length&&s.metadata?.fromCache)return;s.docs.forEach(x=>{if(!bek['months/'+x.id])ALL[x.id]=cl(x.data())});a1=true;bak()},hata)}
