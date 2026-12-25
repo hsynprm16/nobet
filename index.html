@@ -78,6 +78,7 @@ h1{font-size:17px;font-weight:500}
 select{min-height:44px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 .cip{display:flex;flex-wrap:wrap;gap:6px}.cip button{font-weight:500;padding:4px 12px}
 .ay2{font-size:14px;color:var(--mut)}
+@counter-style tire{system:extends decimal;suffix:"- "}.kur{list-style:tire;margin:0;padding:10px 0 0 30px}.kur li{padding-bottom:6px}
 dialog{border:0;border-radius:14px;padding:20px;width:min(420px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0005}
 dialog h3{font-size:21px;margin-bottom:12px}dialog fieldset{border:0;padding:0;margin:0 0 14px}dialog legend{font-weight:600;padding:0 0 4px}
 dialog label{display:flex;align-items:center;gap:10px;min-height:44px}dialog input{width:20px;height:20px;accent-color:#40505f;flex:none}dialog label i{width:14px;height:14px;border-radius:4px}
@@ -85,7 +86,18 @@ dialog label{display:flex;align-items:center;gap:10px;min-height:44px}dialog inp
 </style>
 <section class="alt"><div class="in"><h2>Sürücüler, izin, eğitim ve istekler</h2>
 <div class="kis" id="kis"></div>
-<p class="not" style="padding-bottom:0">Çubuktaki dolu kısım çalışılan saati (nöbet ve eğitim), dik çizgi o ay yapması gereken saati gösterir. Dağıtım, herkesin fazla mesaisini eşitlemeye çalışır; hafta sonu ve tatil nöbetlerini de dengeler. Her ay kendi içinde hesaplanır, fazla mesai sonraki aya devretmez. Nöbetten sonraki gün boş kalır, mümkün oldukça iki gün boş bırakılır; önceki ayın son nöbetleri de hesaba katılır. Gündüz 12 saat tutan ertesi gün nöbetçi olabilir ama bundan kaçınılır. Öncelik 24 saatlik nöbettir; mesaiyi eşitlemeye yarıyorsa bir nöbet gündüz ve gece 12’şer saat diye bölünür, bu bir kişiye ayda en çok bir kez yazılır. Yıllık izinden önceki 3 güne nöbet yazılmaz. Eğitim gününe ve bir önceki güne nöbet yazılmaz. Hafta içi eğitim günü 8 saat çalışılmış sayılır, hafta sonu ve tatil sayılmaz. İstekler, zorunlu kurallar izin verdikçe yerine getirilir.</p>
+<ol class="not kur">
+<li>Çubuktaki dolu kısım çalışılan saati (nöbet ve eğitim), dik çizgi o ay yapması gereken saati gösterir.</li>
+<li>Dağıtım, herkesin fazla mesaisini eşitlemeye çalışır; hafta sonu ve tatil nöbetlerini de dengeler.</li>
+<li>Her ay kendi içinde hesaplanır, fazla mesai sonraki aya devretmez.</li>
+<li>Nöbetten sonraki gün boş kalır, mümkün oldukça iki gün boş bırakılır; önceki ayın son nöbetleri de hesaba katılır.</li>
+<li>Gündüz 12 saat tutan ertesi gün nöbetçi olabilir ama bundan kaçınılır.</li>
+<li>Öncelik 24 saatlik nöbettir; mesaiyi eşitlemeye yarıyorsa bir nöbet gündüz ve gece 12’şer saat diye bölünür, bu bir kişiye ayda en çok bir kez yazılır.</li>
+<li>Yıllık izinden önceki 3 güne nöbet yazılmaz.</li>
+<li>Eğitim gününe ve bir önceki güne nöbet yazılmaz.</li>
+<li>Hafta içi eğitim günü 8 saat çalışılmış sayılır, hafta sonu ve tatil sayılmaz.</li>
+<li>İstekler, zorunlu kurallar izin verdikçe yerine getirilir.</li>
+</ol>
 </div></section>
 <style>
 #yil{padding-block:28px 48px;border-top:1px solid var(--line)}
