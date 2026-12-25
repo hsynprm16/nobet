@@ -245,7 +245,7 @@ const ONCE=3,p2=x=>String(x).padStart(2,'0');
 const cl=x=>JSON.parse(JSON.stringify(x));
 // İki liste aynı kuralları kullanır; açık olanın verisi S, ALL ve geri içindedir
 const LISTE={surucu:{yol:'',ad:'Sürücü',S:{drivers:[1,2,3,4].map(i=>({id:'s'+i,name:'Sürücü '+i,c:i-1}))},ALL:{},geri:[],vur:null},
-  saglik:{yol:'saglik/',ad:'Sağlıkçı',S:{drivers:[1,2,3,4,5,6,7,8].map(i=>({id:'s'+i,name:'Sağlıkçı '+i,c:i-1,u:i<8?'p':'a'}))},ALL:{},geri:[],vur:null}};
+  saglik:{yol:'saglik/',ad:'Sağlıkçı',S:{drivers:[[1,'Büşra'],[8,'Hilal'],[3,'İrem'],[6,'Melek'],[7,'Pınar'],[2,'Sabiha'],[5,'Sultan'],[4,'Zeynep']].map(([i,name])=>({id:'s'+i,name,c:i-1,u:i<8?'p':'a'}))},ALL:{},geri:[],vur:null}};
 let gor=null,TIP='surucu',EKIP=false,{S,ALL,geri,vur}=LISTE.surucu,M,key,Y,A,ready=false,acik=0;
 const sirala=s=>{s.drivers.sort((a,b)=>a.name.localeCompare(b.name,'tr',{numeric:true}));return s}; // isimler her yerde alfabetik; renk ve kayıt id'ye bağlıdır
 const YER={s:['sorumlu','Ekip sorumlusu'],y:['yardımcı','Yardımcı sağlık personeli']},UNVAN={p:'Paramedik',a:'ATT'};
