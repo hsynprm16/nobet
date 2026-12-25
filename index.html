@@ -95,7 +95,7 @@ dialog label{display:flex;align-items:center;gap:10px;min-height:44px}dialog inp
 <li>Öncelik 24 saatlik nöbettir; mesaiyi eşitlemeye yarıyorsa bir nöbet gündüz ve gece 12’şer saat diye bölünür, bu bir kişiye ayda en çok bir kez yazılır.</li>
 <li>Yıllık izinden önceki 3 güne nöbet yazılmaz.</li>
 <li>Eğitim gününe ve bir önceki güne nöbet yazılmaz.</li>
-<li>Hafta içi eğitim günü 8 saat çalışılmış sayılır, hafta sonu ve tatil sayılmaz.</li>
+<li>Eğitim yalnızca hafta içi olur; eğitim günü 8 saat çalışılmış sayılır.</li>
 <li>İstekler, zorunlu kurallar izin verdikçe yerine getirilir.</li>
 </ol>
 </div></section>
@@ -166,6 +166,7 @@ const N=()=>gun(Y,A),hg=d=>new Date(Y,A,d).getDay(),we=d=>hg(d)%6===0,D=id=>S.dr
 const TUR={leave:['yıllık izinli','Yıllık izin'],egt:['eğitimde','Eğitim'],istek:['nöbet istemiyor','Nöbet istemiyor']},TK=Object.keys(TUR);
 const var_=(t,id,d)=>(M[t]?.[id]||[]).includes(d),durum=(id,d)=>TK.find(t=>var_(t,id,d));
 const durumYaz=(id,d,t)=>{for(const k of TK){M[k]??={};const o=new Set(M[k][id]);k===t?o.add(d):o.delete(d);M[k][id]=[...o]}M.stale=true};
+const olmaz=(t,d)=>t==='egt'&&we(d); // eğitim yalnızca hafta içi
 const izinli=(id,d)=>(M.leave[id]||[]).includes(d);
 const saat=d=>we(d)||M.hol[d]?0:8;
 // izinden önceki ONCE gün nöbet yazılmaz (ertesi ayın izinleri de sayılır)
@@ -246,7 +247,7 @@ $('cal').addEventListener('click',e=>{const t=e.target.closest('[data-d]');if(!t
 function pencere(){const d=acik,p=nob(d);$('dt').textContent=`${d} ${AY[A]} ${GN[hg(d)]}${M.hol[d]?', '+M.hol[d]:''}`;$('dh').checked=!!M.hol[d];
   const eng=i=>izinli(i,d)?'izinli':izinYakin(i,d)?'izin öncesi 3 gün':var_('egt',i,d)?'eğitimde':yarinEgt(i,d)?'ertesi gün eğitimde':var_('istek',i,d)?'istemiyor':dinlen(d-1).includes(i)?'önceki gün nöbetçi':kim(d+1).some(x=>x.id===i)?'ertesi gün nöbetçi':dinlen(d-2).includes(i)?'2 gün önce nöbetçi':kim(d+2).some(x=>x.id===i)?'2 gün sonra nöbetçi':'';
   $('dn').innerHTML=`<legend>Nöbetçi, ${kim(d)[1]?'gündüz 12 saat':'24 saat'}</legend>`+S.drivers.map(x=>`<label><input type="radio" name="nb" id="n-${x.id}" value="${x.id}" ${p===x.id?'checked':''}>${esc(x.name)} <small>${eng(x.id)}</small></label>`).join('')+`<label><input type="radio" name="nb" id="n-yok" value="" ${p?'':'checked'}>Boş</label>${p?`<label class="dr"><span>Gece 12 saat</span><select id="gn"><option value="">Bölme, 24 saat kalsın</option>${S.drivers.filter(x=>x.id!==p).map(x=>`<option value="${x.id}" ${kim(d)[1]?.id===x.id?'selected':''}>${esc(x.name)}${eng(x.id)?', '+eng(x.id):''}</option>`).join('')}</select></label><label><input type="checkbox" id="kl" ${M.duty[d].l?'checked':''}>Kilitli <small>yeniden dağıtımda değişmez</small></label>`:''}`;
-  $('di').innerHTML='<legend>Sürücülerin durumu</legend>'+S.drivers.map(x=>`<label class="dr"><span>${esc(x.name)}</span><select id="i-${x.id}" data-i="${x.id}"><option value="">Müsait</option>${TK.map(t=>`<option value="${t}" ${durum(x.id,d)===t?'selected':''}>${TUR[t][1]}</option>`).join('')}</select></label>`).join('')}
+  $('di').innerHTML='<legend>Sürücülerin durumu</legend>'+S.drivers.map(x=>`<label class="dr"><span>${esc(x.name)}</span><select id="i-${x.id}" data-i="${x.id}"><option value="">Müsait</option>${TK.filter(t=>!olmaz(t,d)||durum(x.id,d)===t).map(t=>`<option value="${t}" ${durum(x.id,d)===t?'selected':''}>${TUR[t][1]}</option>`).join('')}</select></label>`).join('')}
 $('dlg').addEventListener('change',e=>{const t=e.target,d=acik,f=t.id;degis(()=>{
   if(t.name==='nb'){if(t.value){const g=M.duty[d]?.n;M.duty[d]={d:t.value,l:true};if(g&&g!==t.value)M.duty[d].n=g}else delete M.duty[d]}
   else if(f==='gn'){const e={d:M.duty[d].d,l:true};if(t.value)e.n=t.value;M.duty[d]=e}
@@ -257,10 +258,10 @@ $('dlg').addEventListener('change',e=>{const t=e.target,d=acik,f=t.id;degis(()=>
 let secK=null,secT='istek',bas=null; // bas: aralığın ilk günü, son gün bekleniyor
 function secCiz(){const ar=secT!=='istek',v=M[secT]?.[secK]||[];$('it').textContent=`${D(secK).name}, ${TUR[secT][1].toLocaleLowerCase('tr')}`;
   $('ip').textContent=!ar?`${AY[A]} ${Y}. Nöbet istemediği günlere dokunun, kaldırmak için yeniden dokunun.`:bas?`Başlangıç ${bas} ${AY[A]}. Şimdi son güne dokunun. Tek günse Tamam’a basın.`:`${AY[A]} ${Y}. İlk güne, sonra son güne dokunun. Seçili güne dokununca o gün kalkar.`;
-  $('ig').innerHTML=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'].map(x=>`<span>${x}</span>`).join('')+'<div></div>'.repeat((hg(1)+6)%7)+Array.from({length:N()},(_,i)=>{const t=durum(secK,i+1);return`<button data-g="${i+1}" class="${bas===i+1?'bas':''}" aria-pressed="${t===secT}" ${t&&t!==secT&&t!=='istek'?'disabled':''}>${i+1}</button>`}).join('');
+  $('ig').innerHTML=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'].map(x=>`<span>${x}</span>`).join('')+'<div></div>'.repeat((hg(1)+6)%7)+Array.from({length:N()},(_,i)=>{const t=durum(secK,i+1);return`<button data-g="${i+1}" class="${bas===i+1?'bas':''}" aria-pressed="${t===secT}" ${(t&&t!==secT&&t!=='istek')||(olmaz(secT,i+1)&&t!==secT)?'disabled':''}>${i+1}</button>`}).join('');
   $('is').disabled=!v.length}
 $('ig').addEventListener('click',e=>{const g=+e.target.dataset?.g;if(!g)return;const var1=var_(secT,secK,g);
-  if(secT!=='istek'&&bas&&bas!==g){const a=Math.min(bas,g),z=Math.max(bas,g);bas=null;degis(()=>{for(let d=a;d<=z;d++){const t=durum(secK,d);if(!t||t==='istek')durumYaz(secK,d,secT)}})}
+  if(secT!=='istek'&&bas&&bas!==g){const a=Math.min(bas,g),z=Math.max(bas,g);bas=null;degis(()=>{for(let d=a;d<=z;d++){const t=durum(secK,d);if((!t||t==='istek')&&!olmaz(secT,d))durumYaz(secK,d,secT)}})}
   else{bas=var1||secT==='istek'?null:g;degis(()=>durumYaz(secK,g,var1?null:secT))}
   secCiz();$('ig').querySelector(`[data-g="${g}"]`).focus()});
 $('is').onclick=()=>{bas=null;degis(()=>{for(const d of [...(M[secT]?.[secK]||[])])durumYaz(secK,d,null)});secCiz()};
