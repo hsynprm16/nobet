@@ -173,7 +173,7 @@ window.nobet={oku:async()=>{const v={};for(let i=0;i<localStorage.length;i++){co
 // Nöbetten çıkan ertesi gün hiç yazılmaz, gece 12 saat de (1e8). İki kural birlikte tutamıyorsa bu korunur, üçüncü günaşırı yazılıp uyarılır
 // fixed{d:{d,n}}, before[{id,d:-3..0,rest,tam}] önceki ayın son 4 günü, after[{id,d:1..4,tam}] sonraki ayın ilk 4 günü; tam: 24 saat tuttu
 // az: fazla mesai istemeyenlerin id'leri. Gereken saati dolana kadar yazılır (eksik kalması fazladan ağır), fazlası ortalamayı paylaşan diğerlerine gider
-function solve({n,ids,avail,fixed,req,special,before=[],after=[],seed,pen={},az=[]}){
+function solve({n,ids,avail,fixed,req,special,before=[],after=[],seed,pen={},az=[],ga=null}){
   const BOL=15000; // 12/12 bölmenin bedeli: 30 saatten az fark için bölünmez, kalan fark sonraki aya devreder
   const denge=(x,az,m)=>az?20000*x*x+(x<0?-30000*x:0):20000*(x-m)**2;
   let s=seed>>>0||1;const R=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -182,8 +182,9 @@ function solve({n,ids,avail,fixed,req,special,before=[],after=[],seed,pen={},az=
   const bf=before.map(x=>[ix(x.id),x.d,x.rest]).filter(x=>x[0]>=0).sort((x,y)=>x[1]-y[1]),af=after.map(x=>[ix(x.id),x.d]).filter(x=>x[0]>=0).sort((x,y)=>x[1]-y[1]);
   const last=new Array(P),rest=new Array(P),c=new Array(P),w=new Array(P),hf=new Array(P),G=new Array(n+9).fill(-1);let UC=1e7; // G[gün+4]: o gün 24 saat tutan
   for(const x of before)if(x.tam&&x.d>-4)G[x.d+4]=ix(x.id);for(const x of after)if(x.tam&&x.d<5)G[n+x.d+4]=ix(x.id);
-  const ara=(p,d)=>{const g=d-last[p];return g===1?(rest[p]?1e8:800):g===2?800:g===3?20:0};
-  const cost=(a,b)=>{let z=0;for(let p=0;p<P;p++){last[p]=-99;rest[p]=false;c[p]=w[p]=hf[p]=0}
+  const gi=ix(ga),GA=gi<0?800:8000;let gn=0;
+  const ara=(p,d)=>{const g=d-last[p];if(g===2&&p===gi)return++gn>3?1e6:700;return g===1?(rest[p]?1e8:800):g===2?GA:g===3?20:0};
+  const cost=(a,b)=>{let z=0;gn=0;for(let p=0;p<P;p++){last[p]=-99;rest[p]=false;c[p]=w[p]=hf[p]=0}
     for(const x of bf){last[x[0]]=x[1];rest[x[0]]=x[2]}
     for(let d=1;d<=n;d++)G[d+4]=b[d]<0?a[d]:-1;
     for(let d=5;d<n+9;d++)if(G[d]>=0&&G[d]===G[d-2]&&G[d]===G[d-4])z+=UC;
@@ -405,7 +406,7 @@ function dagitim(tohum){const dv=devirler(key),n=N(),ids=S.drivers.map(x=>x.id),
     M.duty=tak(r);M.stale=false;return}
   // İzinden dönen o güne sabitlenir; aynı gün iki kişi dönerse nöbet gündüz ve gece diye paylaşılır
   const sabit=seed=>{const o={};for(let d=1;d<=n;d++){if(!zor[d].length)continue;let [a,b]=zor[d];if(b&&Math.imul(seed^d,0x9E3779B1)<0)[a,b]=[b,a];o[d]={d:a,n:b}}return{...o,...kilit}};
-  const r=enIyi((seed,i)=>solve({n,ids,avail,fixed:sabit(seed),az,req:i%2?duz:req,special,before,after,seed,pen}),tohum,kez);
+  const r=enIyi((seed,i)=>solve({ga:S.drivers.find(x=>/^hüseyin(\s|$)/.test(x.name.trim().toLocaleLowerCase('tr')))?.id,n,ids,avail,fixed:sabit(seed),az,req:i%2?duz:req,special,before,after,seed,pen}),tohum,kez);
   M.duty=tak(r);M.stale=false}
 function git(y,a){const t=new Date(y,a,1);Y=t.getFullYear();A=t.getMonth();key=keyOf(Y,A);M=ALL[key]?cl(ALL[key]):bos(key);ciz()}
 const gec=f=>{if(ready&&!ALL[key]&&Object.keys(M.duty).length)kayAy();git(Y,A+f)};
