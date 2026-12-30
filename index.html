@@ -84,7 +84,7 @@ h1{font-size:17px;font-weight:500}
 </style>
 <a id="kendi" href="./" hidden>Kendi nöbet listeni hazırla</a>
 <section id="fm"><h2>Bu ayki fazla mesai</h2><p class="not" style="padding:0 0 8px">Bir isme dokununca yalnızca onun nöbetleri öne çıkar.</p><div id="fl"></div></section>
-<p class="not"><span id="durum">Kayıtlar yükleniyor…</span> Bir güne dokunarak nöbetçiyi elle seçebilir, izin, eğitim, istek veya resmi tatil işaretleyebilirsiniz. Elle yaptığınız seçim, ayı yeniden dağıtınca değişebilir.</p>
+<p class="not"><span id="durum">Kayıtlar yükleniyor…</span> Bir güne dokunarak nöbetçiyi elle seçebilir, izin, eğitim, istek veya resmi tatil işaretleyebilirsiniz. Elle yaptığınız seçim, ayı yeniden dağıtınca değişebilir; değişmemesi için o günü açıp kişiyi kilitleyin.</p>
 </main>
 
 <style>
@@ -97,6 +97,7 @@ h1{font-size:17px;font-weight:500}
 .sec{display:grid;gap:8px}.sec button{display:flex;justify-content:space-between;gap:12px;align-items:center;text-align:left;font-weight:500}.sec b{text-align:right;overflow-wrap:anywhere}
 select{min-height:44px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 .az{display:flex;align-items:center;gap:10px;min-height:44px;margin-block:-6px;cursor:pointer}.az input{width:22px;height:22px;margin:0;accent-color:#40505f;flex:none}
+.kt{width:11px;height:13px;flex:none;color:#40505f}.rk{display:flex;align-items:center;gap:4px;flex:none}dialog label.kl span{line-height:1.25}
 .ay2{font-size:14px;color:var(--mut)}
 .kgr{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 32px;margin-top:16px}.kgr h3{font-size:17px;margin-bottom:6px}.kgr ul{margin:0;padding-left:18px;color:var(--mut);font-size:15px}.kgr li{padding-bottom:6px}
 dialog{border:0;border-radius:14px;padding:20px;width:min(420px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0005}
@@ -128,6 +129,7 @@ dialog label{display:flex;align-items:center;gap:10px;min-height:44px}dialog inp
 <li>24 saatlik nöbetten ya da geceden çıkan kişiye ertesi gün hiç nöbet yazılmaz, gece 12 saat de yazılmaz. Mümkün oldukça iki gün boş bırakılır; önceki ayın son nöbetleri de hesaba katılır.</li>
 <li>Kimse birer gün arayla üst üste üç kez 24 saat nöbet tutamaz. 24, boş, 24, boş, 12 saat olabilir. Bu kural mesai eşitliğinden ve isteklerden önce gelir.</li>
 <li>Öncelik 24 saatlik nöbettir. Mesaiyi eşitlemeye yarıyorsa bir nöbet gündüz ve gece 12’şer saat diye bölünür, bu bir kişiye ayda en çok bir kez yazılır.</li>
+<li>Kilitlenen kişi o gün kesin nöbetçidir, yeniden dağıtım onu değiştirmez. Sonradan o güne izin ya da eğitim girilirse kilit düşer.</li>
 <li>Gündüz 12 saat tutan ertesi gün nöbetçi olabilir ama bundan kaçınılır.</li>
 </ul></section>
 <section><h3>İzin kuralları</h3><ul>
@@ -210,14 +212,16 @@ function solve({n,ids,avail,fixed,req,special,before=[],after=[],seed,pen={},az=
 /*EKIP*/
 // Her güne 2 yer: 0 ekip sorumlusu (yalnızca pm), 1 yardımcı. Ağırlıklar solve() ile aynı, ek olarak sorumluluk eşitlenir ve aynı ikilinin tekrarı azaltılır (IKILI).
 // zor{d:[id]}: o gün hangi yerde olursa olsun mutlaka nöbetçi olacaklar (izin dönüşü)
+// kilit{d:{s:{d,n},y:{d,n}}}: o yer değişmez, geri kalanı ona göre dağıtılır
 // pm: paramediklerin id listesi. X[d*4+yer*2+yarı]: yarı 0 gündüz ya da 24 saat, 1 gece
-function solveEkip({n,ids,pm,avail,req,special,before=[],after=[],seed,pen={},zor={},az=[]}){
+function solveEkip({n,ids,pm,avail,req,special,before=[],after=[],seed,pen={},zor={},az=[],kilit={}}){
   const denge=(x,az,m)=>az?20000*x*x+(x<0?-30000*x:0):20000*(x-m)**2;
   let s=seed>>>0||1;const R=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
   const P=ids.length,ix=id=>ids.indexOf(id),rq=ids.map(i=>req[i]/24),kp=ids.map(i=>az.includes(i)),nb=kp.filter(x=>!x).length||1,lid=ids.map(i=>pm.includes(i)),nl=lid.filter(Boolean).length||1,can=[],aday=[],pn=[],F=[];
   for(let d=1;d<=n;d++){can[d]=ids.map(i=>avail[d].includes(i));pn[d]=ids.map(i=>pen[d]?.[i]||0);
     const a=avail[d].map(ix);aday[d*2]=a.filter(p=>lid[p]);aday[d*2+1]=a;
-    for(const f of [d*2,d*2+1])if(aday[f].length)F.push(f)}
+    for(const f of [d*2,d*2+1])if(aday[f].length&&!kilit[d]?.[f&1?'y':'s'])F.push(f)}
+  const KL=[];for(const d in kilit)['s','y'].forEach((g,y)=>{const e=kilit[d][g];if(e)KL[d]=[...(KL[d]||[]),[d*4+y*2,ix(e.d),e.n?ix(e.n):-1]]});
   const bf=before.map(x=>[ix(x.id),x.d,x.rest]).filter(x=>x[0]>=0).sort((x,y)=>x[1]-y[1]),af=after.map(x=>[ix(x.id),x.d]).filter(x=>x[0]>=0).sort((x,y)=>x[1]-y[1]);
   const X=new Int8Array(4*n+4),last=new Int16Array(P),rest=new Uint8Array(P),c=new Float64Array(P),w=new Float64Array(P),hf=new Uint8Array(P),li=new Float64Array(P),es=new Float64Array(P*P),IKILI=300; // büyütülürse nöbet sonrası iki boş gün düzeni bozulur
   let UC=1e7;const G=new Int8Array(2*n+18).fill(-1),yer={}; // G[(gün+4)*2+yer]: o gün 24 saat tutanlar
@@ -236,10 +240,10 @@ function solveEkip({n,ids,pm,avail,req,special,before=[],after=[],seed,pen={},zo
     for(const x of af){z+=ara(x[0],n+x[1]);last[x[0]]=n+x[1]}
     let m=0,mw=0,ml=0;for(let p=0;p<P;p++){if(!kp[p])m+=(c[p]-rq[p])/nb;mw+=w[p]/P;if(lid[p])ml+=li[p]/nl}
     for(let p=0;p<P;p++)z+=denge(c[p]-rq[p],kp[p],m)+25*(w[p]-mw)**2+(hf[p]>1?1e6*(hf[p]-1):0)+(lid[p]?1500*(li[p]-ml)**2:0);return z};
-  const uygun=d=>{for(let i=0;i<4;i++){const p=X[d*4+i];if(p<0)continue;for(let j=0;j<i;j++)if(X[d*4+j]===p)return false;
+  const uygun=d=>{if(KL[d])for(const [o,p,q] of KL[d])if(X[o]!==p||X[o+1]!==q)return false;for(let i=0;i<4;i++){const p=X[d*4+i];if(p<0)continue;for(let j=0;j<i;j++)if(X[d*4+j]===p)return false;
       const y=i>>1;if(!can[d][p]||(!y&&!lid[p]))return false}return true};
   const sec=a=>a[R()*a.length|0],E=new Int8Array(8);let B,bz=Infinity;
-  for(let r=0;r<4;r++){UC=1e7;X.fill(-1);
+  for(let r=0;r<4;r++){UC=1e7;X.fill(-1);KL.forEach(L=>L.forEach(([o,p,q])=>{X[o]=p;X[o+1]=q}));
     for(const [o,p] of Z){if([0,1,2,3].some(i=>X[o+i]===p))continue;if(lid[p]&&X[o]<0)X[o]=p;else if(X[o+2]<0)X[o+2]=p}
     for(let d=1;d<=n;d++)for(let y=0;y<2;y++)if(X[d*4+y*2]<0){const a=aday[d*2+y].filter(p=>![0,1,2,3].some(i=>X[d*4+i]===p));if(a.length)X[d*4+y*2]=sec(a)}
     let z=cost();const al=()=>{if(UC===1e7&&z<bz){bz=z;B=X.slice()}};al();
@@ -302,7 +306,7 @@ const musait=(id,d)=>![0,1,2,3].some(k=>k<=ONCE&&bak('leave',id,d+k))&&!bak('egt
 const donus=(id,d)=>dondu(id,d)&&musait(id,d);
 const nob=d=>M.duty[d]&&D(M.duty[d].d)?M.duty[d].d:null;
 // e: {d: 24 saat ya da gündüz tutan, n: varsa gece 12 saat tutan}
-const cal1=e=>!e||!D(e.d)?[]:e.n&&e.n!==e.d&&D(e.n)?[{id:e.d,t:'gündüz',s:12},{id:e.n,t:'gece',s:12}]:[{id:e.d,t:'',s:24}];
+const cal1=e=>!e||!D(e.d)?[]:e.n&&e.n!==e.d&&D(e.n)?[{id:e.d,t:'gündüz',s:12,k:e.k},{id:e.n,t:'gece',s:12,k:e.k}]:[{id:e.d,t:'',s:24,k:e.k}];
 // sağlıkçı listesinde e: {s: sorumlu, y: yardımcı}, her biri yukarıdaki biçimde
 const calisan=e=>EKIP?['s','y'].flatMap(g=>cal1(e?.[g]).map(x=>({...x,g}))):cal1(e);
 const gunE=d=>d<1?komsu(-1)?.duty[gun(Y,A-1)+d]:d>N()?komsu(1)?.duty[d-N()]:M.duty[d];
@@ -310,7 +314,7 @@ const kim=d=>calisan(gunE(d)),dinlen=d=>kim(d).filter(x=>x.t!=='gündüz').map(x
 // tam: o gün 24 saat tuttu mu; birer gün arayla üst üste üçüncü 24 saat olamaz
 const tam=(id,d)=>kim(d).some(x=>x.id===id&&x.s===24),ucuncu=(id,d)=>[[-4,-2],[-2,2],[2,4]].some(([a,b])=>tam(id,d+a)&&tam(id,d+b));
 const hece=t=>esc(t).replace(/([aeıioöuüâîû][bcçdfgğhjklmnprsştvyz]*?)(?=[bcçdfgğhjklmnprsştvyz][aeıioöuüâîû])/gi,'$1\u00ad');
-const yazi=d=>kim(d).map(x=>{const e=[x.g?YER[x.g][0]:'',x.t?x.t+' 12 saat':''].filter(Boolean).join(', ');return D(x.id).name+(e?` (${e})`:'')}).join(', ');
+const yazi=d=>kim(d).map(x=>{const e=[x.g?YER[x.g][0]:'',x.t?x.t+' 12 saat':'',x.k?'kilitli':''].filter(Boolean).join(', ');return D(x.id).name+(e?` (${e})`:'')}).join(', ');
 function ekipHata(d){const k=kim(d),s=k.filter(x=>x.g==='s'),x=s.find(x=>!olur('s',x.id));
   return!k.length?'':!s.length?'ekip sorumlusu yok':x?D(x.id).name+' ATT, ekip sorumlusu olamaz':s.length===k.length?'yardımcı sağlık personeli yok':new Set(k.map(x=>x.id)).size<k.length?'aynı kişi iki kez yazılmış':''}
 function ist(id){let r=0,n=0,h=0,y=0,so=0,ya=0;const e=(M.egt?.[id]||[]).filter(d=>saat(d)).length;for(let d=1;d<=N();d++){if(!izinli(id,d))r+=saat(d);const k=kim(d).find(x=>x.id===id);if(k){if(k.s===24)n++;else y+=1;if(k.g==='s')so+=k.s/24;else if(k.g)ya+=k.s/24;if(we(d)||M.hol[d])h++}}const w=n*24+y*12+e*8;return{r,n,y,h,e,w,f:w-r,so,ya}}
@@ -342,6 +346,7 @@ const kayAy=()=>{ALL[key]=M;kaydet('months/'+key,M)},kayS=()=>kaydet('settings/m
 function degis(f){geri.push({k:key,m:cl(M)});if(geri.length>40)geri.shift();f();kayAy();ciz()}
 
 // --- çizim ---
+const KT='<svg class="kt" viewBox="0 0 12 14" aria-hidden="true"><rect x="1" y="6" width="10" height="7.5" rx="1.5" fill="currentColor"/><path d="M3.5 6.5V4a2.5 2.5 0 0 1 5 0v2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
 let adDegisti=false;
 function ciz(){DV=devirler(key);
   $('ay').textContent=AY[A]+' '+Y;let is=0,top=0;for(let d=1;d<=N();d++)if(saat(d)){is++;top+=saat(d)}
@@ -350,7 +355,7 @@ function ciz(){DV=devirler(key);
   for(let i=(hg(1)+6)%7;i>0;i--)b.push('<div></div>');
   let boş=0;
   for(let d=1;d<=N();d++){const W=kim(d),p=W[0]?.id;if(!p)boş++;
-    b.push(`<button class="g ${vur&&!W.some(x=>x.id===vur)?'sol':''} ${we(d)?'w':''} ${M.hol[d]?'t':''} ${H[d]?'bad':''}" data-d="${d}" ${p?`style="background:${TON[D(p).c%8]}"`:''} aria-label="${d} ${AY[A]} ${GN[hg(d)]}, ${p?esc(yazi(d)):'nöbetçi yok'}${M.hol[d]?', '+esc(M.hol[d]):''}"><div class="u"><b>${d}</b></div>${W.length?W.map(x=>x.g?`<div class="n r" style="background:${TON[D(x.id).c%8]}"><b class="rz ${x.g}">${x.g==='s'?'S':'Y'}</b><bdi>${hece(D(x.id).name)}${x.t?`<small>${x.t}</small>`:''}</bdi></div>`:`<div class="n ${x.t?'y':''}" style="background:${TON[D(x.id).c%8]}"><bdi>${hece(D(x.id).name)}</bdi>${x.t?`<small>${x.t}</small>`:''}</div>`).join(''):'<div class="n"></div>'}</button>`)}
+    b.push(`<button class="g ${vur&&!W.some(x=>x.id===vur)?'sol':''} ${we(d)?'w':''} ${M.hol[d]?'t':''} ${H[d]?'bad':''}" data-d="${d}" ${p?`style="background:${TON[D(p).c%8]}"`:''} aria-label="${d} ${AY[A]} ${GN[hg(d)]}, ${p?esc(yazi(d)):'nöbetçi yok'}${M.hol[d]?', '+esc(M.hol[d]):''}"><div class="u"><b>${d}</b>${!EKIP&&W[0]?.k?KT:''}</div>${W.length?W.map(x=>x.g?`<div class="n r" style="background:${TON[D(x.id).c%8]}"><i class="rk"><b class="rz ${x.g}">${x.g==='s'?'S':'Y'}</b>${x.k?KT:''}</i><bdi>${hece(D(x.id).name)}${x.t?`<small>${x.t}</small>`:''}</bdi></div>`:`<div class="n ${x.t?'y':''}" style="background:${TON[D(x.id).c%8]}"><bdi>${hece(D(x.id).name)}</bdi>${x.t?`<small>${x.t}</small>`:''}</div>`).join(''):'<div class="n"></div>'}</button>`)}
   $('cal').innerHTML=b.join('');
   const eski=M.stale||S.drivers.some(x=>(M.dv?.[x.id]||0)!==DV[x.id]);
   const L=Object.entries(H).map(([d,t])=>`${d} ${AY[A]}: ${t}`),dolu=boş<N();
@@ -390,12 +395,16 @@ function dagitim(tohum){const dv=devirler(key),n=N(),ids=S.drivers.map(x=>x.id),
     pen[d]={};ids.forEach(i=>{pen[d][i]=var_('istek',i,d)?2e5:0});special[d]=we(d)||!!M.hol[d];}
   const before=[],after=[];for(const t of [-3,-2,-1,0])kim(t).forEach(x=>before.push({id:x.id,d:t,rest:x.t!=='gündüz',tam:x.s===24}));for(const t of [1,2,3,4])kim(n+t).forEach(x=>after.push({id:x.id,d:t,tam:x.s===24}));
   ids.forEach(i=>{const q=ist(i);duz[i]=q.r-q.e*8;req[i]=duz[i]-dv[i]});M.dv=dv;const az=ids.filter(i=>D(i).az);M.az=az;const kez=ids.some(i=>dv[i])?14:8;
-  if(EKIP){const pm=ids.filter(i=>olur('s',i)),r=enIyi((seed,i)=>solveEkip({n,ids,pm,avail,az,req:i%2?duz:req,special,before,after,seed,pen,zor}),tohum,kez);
-    M.duty=r;M.stale=false;return}
+  // Kilit: kişi sonradan izinli ya da eğitimli olduysa (ya da sorumlu olamıyorsa) kilit düşer, izin önce gelir
+  const kilit={},gecer=(e,d,g)=>e?.k&&cal1(e).length&&cal1(e).every(x=>!yasak(x.id,d)&&(!g||olur(g,x.id)))?{d:e.d,...cal1(e)[1]&&{n:e.n}}:null;
+  for(let d=1;d<=n;d++){const e=M.duty[d];if(!EKIP){const q=gecer(e,d);if(q)kilit[d]=q}else for(const g of ['s','y']){const q=gecer(e?.[g],d,g);if(q)(kilit[d]??={})[g]=q}}
+  const tak=r=>{for(const d in kilit){if(!EKIP)r[d].k=true;else for(const g in kilit[d])r[d][g].k=true}return r};
+  if(EKIP){const pm=ids.filter(i=>olur('s',i)),r=enIyi((seed,i)=>solveEkip({n,ids,pm,avail,az,req:i%2?duz:req,special,before,after,seed,pen,zor,kilit}),tohum,kez);
+    M.duty=tak(r);M.stale=false;return}
   // İzinden dönen o güne sabitlenir; aynı gün iki kişi dönerse nöbet gündüz ve gece diye paylaşılır
-  const sabit=seed=>{const o={};for(let d=1;d<=n;d++){if(!zor[d].length)continue;let [a,b]=zor[d];if(b&&Math.imul(seed^d,0x9E3779B1)<0)[a,b]=[b,a];o[d]={d:a,n:b}}return o};
+  const sabit=seed=>{const o={};for(let d=1;d<=n;d++){if(!zor[d].length)continue;let [a,b]=zor[d];if(b&&Math.imul(seed^d,0x9E3779B1)<0)[a,b]=[b,a];o[d]={d:a,n:b}}return{...o,...kilit}};
   const r=enIyi((seed,i)=>solve({n,ids,avail,fixed:sabit(seed),az,req:i%2?duz:req,special,before,after,seed,pen}),tohum,kez);
-  M.duty=r;M.stale=false}
+  M.duty=tak(r);M.stale=false}
 function git(y,a){const t=new Date(y,a,1);Y=t.getFullYear();A=t.getMonth();key=keyOf(Y,A);M=ALL[key]?cl(ALL[key]):bos(key);ciz()}
 const gec=f=>{if(ready&&!ALL[key]&&Object.keys(M.duty).length)kayAy();git(Y,A+f)};
 $('geri').onclick=()=>gec(-1);$('ileri').onclick=()=>gec(1);
@@ -415,18 +424,19 @@ function pencere(){const d=acik,p=nob(d);$('dt').textContent=`${d} ${AY[A]} ${GN
   const donen=!EKIP&&S.drivers.some(x=>donus(x.id,d)); // o gün yalnızca izinden dönen seçilebilir
   if(EKIP)$('dn').innerHTML='<div class="cift">'+['s','y'].map(g=>{const e=M.duty[d]?.[g],k=cal1(e),q=calisan(M.duty[d]).filter(x=>x.g!==g),L=S.drivers.filter(x=>olur(g,x.id));
     const op=(x,v)=>`<option value="${x.id}" ${v===x.id?'selected':yasak(x.id,d)?'disabled':''}>${esc(x.name)}${[q.some(y=>y.id===x.id)?'şu an '+YER[q[0].g][0]:'',eng(x.id)].filter(Boolean).map(t=>', '+t).join('')}</option>`;
-    return`<fieldset><legend>${YER[g][1]}</legend><select id="e-${g}-d" data-yer="${g}" data-alan="d" aria-label="${YER[g][1]}"><option value="">Boş</option>${L.map(x=>op(x,k[0]?.id)).join('')}</select>${k[0]?`<label class="dr"><span>Gece 12 saat</span><select id="e-${g}-n" data-yer="${g}" data-alan="n"><option value="">Bölme, 24 saat</option>${L.filter(x=>x.id!==k[0].id&&!q.some(y=>y.id===x.id)).map(x=>op(x,k[1]?.id)).join('')}</select></label>`:''}</fieldset>`}).join('')+'</div>';
-  else $('dn').innerHTML=`<legend>Nöbetçi, ${kim(d)[1]?'gündüz 12 saat':'24 saat'}</legend>`+S.drivers.map(x=>`<label><input type="radio" name="nb" id="n-${x.id}" value="${x.id}" ${p===x.id?'checked':yasak(x.id,d)||(donen&&!donus(x.id,d))?'disabled':''}>${esc(x.name)} <small>${eng(x.id)}</small></label>`).join('')+`<label><input type="radio" name="nb" id="n-yok" value="" ${p?'':'checked'}>Boş</label>${p?`<label class="dr"><span>Gece 12 saat</span><select id="gn"><option value="">Bölme, 24 saat kalsın</option>${S.drivers.filter(x=>x.id!==p).map(x=>`<option value="${x.id}" ${kim(d)[1]?.id===x.id?'selected':yasak(x.id,d)?'disabled':''}>${esc(x.name)}${eng(x.id)?', '+eng(x.id):''}</option>`).join('')}</select></label>`:''}`;
+    return`<fieldset><legend>${YER[g][1]}</legend><select id="e-${g}-d" data-yer="${g}" data-alan="d" aria-label="${YER[g][1]}"><option value="">Boş</option>${L.map(x=>op(x,k[0]?.id)).join('')}</select>${k[0]?`<label class="dr"><span>Gece 12 saat</span><select id="e-${g}-n" data-yer="${g}" data-alan="n"><option value="">Bölme, 24 saat</option>${L.filter(x=>x.id!==k[0].id&&!q.some(y=>y.id===x.id)).map(x=>op(x,k[1]?.id)).join('')}</select></label><label class="kl"><input type="checkbox" id="kl-${g}" data-kl="${g}" ${e.k?'checked':''}><span>Kilitle <small>kesin nöbetçi, yeniden dağıtınca değişmez</small></span></label>`:''}</fieldset>`}).join('')+'</div>';
+  else $('dn').innerHTML=`<legend>Nöbetçi, ${kim(d)[1]?'gündüz 12 saat':'24 saat'}</legend>`+S.drivers.map(x=>`<label><input type="radio" name="nb" id="n-${x.id}" value="${x.id}" ${p===x.id?'checked':yasak(x.id,d)||(donen&&!donus(x.id,d))?'disabled':''}>${esc(x.name)} <small>${eng(x.id)}</small></label>`).join('')+`<label><input type="radio" name="nb" id="n-yok" value="" ${p?'':'checked'}>Boş</label>${p?`<label class="dr"><span>Gece 12 saat</span><select id="gn"><option value="">Bölme, 24 saat kalsın</option>${S.drivers.filter(x=>x.id!==p).map(x=>`<option value="${x.id}" ${kim(d)[1]?.id===x.id?'selected':yasak(x.id,d)?'disabled':''}>${esc(x.name)}${eng(x.id)?', '+eng(x.id):''}</option>`).join('')}</select></label><label class="kl"><input type="checkbox" id="kl" data-kl="" ${M.duty[d].k?'checked':''}><span>Kilitle <small>kesin nöbetçi, yeniden dağıtınca değişmez</small></span></label>`:''}`;
   $('di').innerHTML=`<legend>${LISTE[TIP].ad}ların durumu</legend><div class="${EKIP?'cift':''}">`.replace('Sürücüların','Sürücülerin')+S.drivers.map(x=>`<label class="dr"><span>${esc(x.name)}</span><select id="i-${x.id}" data-i="${x.id}"><option value="">Müsait</option>${TK.filter(t=>!olmaz(t,d,x.id)||durum(x.id,d)===t).map(t=>`<option value="${t}" ${durum(x.id,d)===t?'selected':''}>${TUR[t][1]}</option>`).join('')}</select></label>`).join('')+'</div>'}
 // Seçilen kişi o gün diğer yerdeyse ikisi yer değiştirir; eski kişi oraya uygun değilse orası boşalır
-function ata(e,g,v){const q=g==='s'?'y':'s',b=e[g],o=e[q];if(!v){delete e[g];return}
-  if(o?.d===v){if(b&&olur(q,b.d))e[q]={d:b.d};else delete e[q]}else if(o?.n===v)delete o.n;
-  e[g]={d:v};if(b?.n&&b.n!==v)e[g].n=b.n}
+function ata(e,g,v){const q=g==='s'?'y':'s',b=e[g],o=e[q],kl=o?.d===v?o.k:b?.k;if(!v){delete e[g];return}
+  if(o?.d===v){if(b&&olur(q,b.d))e[q]={d:b.d,...b.k&&{k:true}};else delete e[q]}else if(o?.n===v)delete o.n;
+  e[g]={d:v,...kl&&{k:true}};if(b?.n&&b.n!==v)e[g].n=b.n}
 $('dlg').addEventListener('change',e=>{const t=e.target,d=acik,f=t.id;degis(()=>{
-  if(t.dataset.yer){const g=t.dataset.yer,m=M.duty[d]??={};if(t.dataset.alan==='d')ata(m,g,t.value);else{m[g]={d:m[g].d};if(t.value)m[g].n=t.value}
+  if(t.dataset.kl!==undefined){const e=t.dataset.kl?M.duty[d][t.dataset.kl]:M.duty[d];if(t.checked)e.k=true;else delete e.k}
+  else if(t.dataset.yer){const g=t.dataset.yer,m=M.duty[d]??={};if(t.dataset.alan==='d')ata(m,g,t.value);else{m[g]={d:m[g].d,...m[g].k&&{k:true}};if(t.value)m[g].n=t.value}
     if(!m.s&&!m.y)delete M.duty[d]}
-  else if(t.name==='nb'){if(t.value){const g=M.duty[d]?.n;M.duty[d]={d:t.value};if(g&&g!==t.value)M.duty[d].n=g}else delete M.duty[d]}
-  else if(f==='gn'){const e={d:M.duty[d].d};if(t.value)e.n=t.value;M.duty[d]=e}
+  else if(t.name==='nb'){if(t.value){const g=M.duty[d]?.n;M.duty[d]={d:t.value,...M.duty[d]?.k&&{k:true}};if(g&&g!==t.value)M.duty[d].n=g}else delete M.duty[d]}
+  else if(f==='gn'){const e={d:M.duty[d].d,...M.duty[d].k&&{k:true}};if(t.value)e.n=t.value;M.duty[d]=e}
   else if(f==='dh'){if(t.checked)M.hol[d]=DINI[key+'-'+p2(d)]||SABIT[p2(A+1)+'-'+p2(d)]||'Resmi tatil';else delete M.hol[d];M.stale=true}
   else durumYaz(t.dataset.i,d,t.value||null)});
   pencere();$(f)?.focus()});
@@ -472,7 +482,7 @@ $('yk').onclick=async()=>{try{await navigator.clipboard.writeText(kod({v:1,...EK
 $('yy').onclick=()=>{$('yal').hidden=!$('yal').hidden};
 $('yt2').onclick=()=>{if(!ready)return;let o;const G=x=>{const t={};for(const i in x||{})if(/^s\w+$/.test(i)&&Array.isArray(x[i]))t[i]=x[i].filter(d=>d>=1&&d<=31).map(Number);return t};
   try{o=coz($('ym').value);const tur=o.t||'surucu';if(tur!==TIP&&LISTE[tur]){bilgi($('yt2'),`Bu yedek ${LISTE[tur].ad.toLocaleLowerCase('tr')} listesine ait`);return}const D4=o.S.drivers.slice(0,EKIP?8:4).map((x,i)=>{if(!/^s\w+$/.test(x.id))throw 0;return{id:x.id,name:String(x.name).slice(0,24),c:Number.isInteger(x.c)&&x.c>=0&&x.c<8?x.c:i,...x.az===true&&{az:true},...EKIP&&{u:x.u==='a'?'a':'p'}}});if(D4.length<2)throw 0;const Z={};
-    for(const k in o.ALL){if(!/^20\d\d-(0[1-9]|1[0-2])$/.test(k))continue;const m=o.ALL[k],y={},h={},var1=i=>D4.some(x=>x.id===i);if(EKIP)for(const d in m.duty||{}){if(!(+d>=1&&+d<=31))continue;const e={};for(const g of ['s','y']){const q=m.duty[d]?.[g];if(q&&var1(q.d)){e[g]={d:q.d};if(var1(q.n))e[g].n=q.n}}if(e.s||e.y)y[+d]=e}else for(const d in m.duty||{})if(+d>=1&&+d<=31&&D4.some(x=>x.id===m.duty[d].d)){y[+d]={d:m.duty[d].d};const g=m.duty[d].n;if(D4.some(x=>x.id===g))y[+d].n=g}for(const d in m.hol||{})if(+d>=1&&+d<=31)h[+d]=String(m.hol[d]).slice(0,60);
+    for(const k in o.ALL){if(!/^20\d\d-(0[1-9]|1[0-2])$/.test(k))continue;const m=o.ALL[k],y={},h={},var1=i=>D4.some(x=>x.id===i);if(EKIP)for(const d in m.duty||{}){if(!(+d>=1&&+d<=31))continue;const e={};for(const g of ['s','y']){const q=m.duty[d]?.[g];if(q&&var1(q.d)){e[g]={d:q.d};if(var1(q.n))e[g].n=q.n;if(q.k===true)e[g].k=true}}if(e.s||e.y)y[+d]=e}else for(const d in m.duty||{})if(+d>=1&&+d<=31&&D4.some(x=>x.id===m.duty[d].d)){y[+d]={d:m.duty[d].d,...m.duty[d].k===true&&{k:true}};const g=m.duty[d].n;if(D4.some(x=>x.id===g))y[+d].n=g}for(const d in m.hol||{})if(+d>=1&&+d<=31)h[+d]=String(m.hol[d]).slice(0,60);
       Z[k]={hol:h,duty:y,leave:G(m.leave),egt:G(m.egt),istek:G(m.istek),stale:!!m.stale};if(Array.isArray(m.az))Z[k].az=m.az.filter(var1);for(const t of ['devir','dv'])if(m[t]){Z[k][t]={};for(const x of D4)if(Number.isFinite(m[t][x.id]))Z[k][t][x.id]=m[t][x.id]}}
     for(const k in ALL)Z[k]??=bos(k); // yedekte olmayan aylar boşalır
     S=sirala({drivers:D4});kayS();for(const k in Z){ALL[k]=Z[k];kaydet('months/'+k,Z[k])}}catch(e){bilgi($('yt2'),'Bu metin geçerli bir yedek değil');return}
