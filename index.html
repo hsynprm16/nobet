@@ -120,7 +120,7 @@ dialog label{display:flex;align-items:center;gap:10px;min-height:44px}dialog inp
 <div id="yal" hidden><textarea id="ym" rows="4" aria-label="Yedek metni" placeholder="Yedek metnini buraya yapıştırın" style="width:100%;font-family:inherit;font-size:16px;line-height:1.4;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"></textarea><button class="go" id="yt2">Yükle ve şu ankinin yerine koy</button></div></div></section>
 <section class="alt" id="kurallar"><div class="in"><h2>Kurallar</h2><div class="kgr">
 <section><h3>Mesai kuralları</h3><ul>
-<li>Dağıtım, herkesin fazla mesaisini eşitlemeye çalışır; hafta sonu ve tatil nöbetlerini de dengeler.</li>
+<li>Dağıtım, herkesin fazla mesaisini eşitlemeye çalışır; hafta sonu ve tatil nöbetlerini de herkese eşit paylaştırır.</li>
 <li>Önceki ay çok mesai alana bu ay daha az, az alana daha çok nöbet yazılır. Fark önceki ayın listesinden otomatik gelir, elle de değiştirilebilir.</li>
 <li>“Fazla mesai istemiyor” işaretli kişiye gereken saati dolduracak kadar nöbet yazılır, fazlası diğerlerine dağıtılır. Nöbetler 12 ve 24 saatlik olduğundan birkaç saat fazla çıkabilir. Kişi azsa zorunlu kurallar önce gelir.</li>
 <li>Kişi kartındaki çubuğun dolu kısmı çalışılan saati (nöbet ve eğitim), dik çizgi o ay yapması gereken saati gösterir.</li>
@@ -152,7 +152,7 @@ dialog label{display:flex;align-items:center;gap:10px;min-height:44px}dialog inp
 <li>Her gün iki kişi nöbetçidir: bir ekip sorumlusu (S) ve bir yardımcı sağlık personeli (Y).</li>
 <li>Ekip sorumlusu yalnızca paramedik olabilir, ATT olamaz. Nöbet bölünürse gündüz de gece de sorumlu paramediktir.</li>
 <li>İki paramedik birlikteyse biri sorumlu, diğeri yardımcı olur. Sorumluluk paramedikler arasında olabildiğince eşit dağıtılır.</li>
-<li>Herkes olabildiğince farklı kişilerle nöbet tutar; aynı iki kişi ayda ikiden çok bir araya gelmesin diye uğraşılır.</li>
+<li>Herkes olabildiğince farklı kişilerle nöbet tutar; aynı iki kişi ayda ikiden çok bir araya gelmesin diye uğraşılır. Günaşırı nöbet yazmamak bundan önce gelir.</li>
 </ul></section>
 </div></div></section>
 <dialog id="dlg"><h3 id="dt"></h3><fieldset id="dn"></fieldset><fieldset id="di"></fieldset><fieldset><legend>Gün</legend><label><input type="checkbox" id="dh"> Resmi tatil</label></fieldset><button class="go" id="dk">Tamam</button></dialog>
@@ -182,8 +182,8 @@ function solve({n,ids,avail,fixed,req,special,before=[],after=[],seed,pen={},az=
   const bf=before.map(x=>[ix(x.id),x.d,x.rest]).filter(x=>x[0]>=0).sort((x,y)=>x[1]-y[1]),af=after.map(x=>[ix(x.id),x.d]).filter(x=>x[0]>=0).sort((x,y)=>x[1]-y[1]);
   const last=new Array(P),rest=new Array(P),c=new Array(P),w=new Array(P),hf=new Array(P),G=new Array(n+9).fill(-1);let UC=1e7; // G[gün+4]: o gün 24 saat tutan
   for(const x of before)if(x.tam&&x.d>-4)G[x.d+4]=ix(x.id);for(const x of after)if(x.tam&&x.d<5)G[n+x.d+4]=ix(x.id);
-  const gi=ix(ga),GA=gi<0?800:8000;let gn=0;
-  const ara=(p,d)=>{const g=d-last[p];if(g===2&&p===gi)return++gn>3?1e6:700;return g===1?(rest[p]?1e8:800):g===2?GA:g===3?20:0};
+  const gi=ix(ga),GA=12000;let gn=0;
+  const ara=(p,d)=>{const g=d-last[p];if(g===2&&p===gi)return++gn>3?1e6:4000;return g===1?(rest[p]?1e8:800):g===2?GA:g===3?20:0};
   const cost=(a,b)=>{let z=0;gn=0;for(let p=0;p<P;p++){last[p]=-99;rest[p]=false;c[p]=w[p]=hf[p]=0}
     for(const x of bf){last[x[0]]=x[1];rest[x[0]]=x[2]}
     for(let d=1;d<=n;d++)G[d+4]=b[d]<0?a[d]:-1;
@@ -193,7 +193,7 @@ function solve({n,ids,avail,fixed,req,special,before=[],after=[],seed,pen={},az=
       if(q>=0){z+=BOL+pn[d][q]+ara(q,d);last[q]=d;rest[q]=true;c[q]+=.5;hf[p]++;hf[q]++;if(special[d])w[q]+=.5}}
     for(const x of af){z+=ara(x[0],n+x[1]);last[x[0]]=n+x[1]}
     let m=0,mw=0;for(let p=0;p<P;p++){if(!kp[p])m+=(c[p]-rq[p])/nb;mw+=w[p]/P}
-    for(let p=0;p<P;p++)z+=denge(c[p]-rq[p],kp[p],m)+25*(w[p]-mw)**2+(hf[p]>1?1e6*(hf[p]-1):0);return z};
+    for(let p=0;p<P;p++)z+=denge(c[p]-rq[p],kp[p],m)+2500*(w[p]-mw)**2+(hf[p]>1?1e6*(hf[p]-1):0);return z};
   const sec=d=>av[d][R()*av[d].length|0];let A1,B1,bz=Infinity;
   for(let r=0;r<4;r++){UC=1e7;const a=[-1],b=[-1];for(let d=1;d<=n;d++){a[d]=fixed[d]?ix(fixed[d].d):av[d].length?sec(d):-1;b[d]=fixed[d]&&fixed[d].n?ix(fixed[d].n):-1}
     let z=cost(a,b);const al=()=>{if(UC===1e7&&z<bz){bz=z;A1=a.slice();B1=b.slice()}};al();
@@ -229,7 +229,7 @@ function solveEkip({n,ids,pm,avail,req,special,before=[],after=[],seed,pen={},zo
   const X=new Int8Array(4*n+4),last=new Int16Array(P),rest=new Uint8Array(P),c=new Float64Array(P),w=new Float64Array(P),hf=new Uint8Array(P),li=new Float64Array(P),es=new Float64Array(P*P),IKILI=300; // büyütülürse nöbet sonrası iki boş gün düzeni bozulur
   let UC=1e7;const G=new Int8Array(2*n+18).fill(-1),yer={}; // G[(gün+4)*2+yer]: o gün 24 saat tutanlar
   for(const [L,k] of [[before,4],[after,n+4]])for(const x of L)if(x.tam&&x.d>-4&&x.d<5){const g=x.d+k;yer[g]??=0;if(yer[g]<2)G[g*2+yer[g]++]=ix(x.id)}
-  const ara=(p,d)=>{const g=d-last[p];return g===1?(rest[p]?1e8:800):g===2?800:g===3?20:0};
+  const ara=(p,d)=>{const g=d-last[p];return g===1?(rest[p]?1e8:800):g===2?12000:g===3?20:0};
   const Z=[];for(const d in zor)for(const i of zor[d])Z.push([d*4,ix(i)]);Z.sort((x,y)=>lid[x[1]]-lid[y[1]]);
   const cost=()=>{let z=0;for(const [o,p] of Z)if(X[o]!==p&&X[o+1]!==p&&X[o+2]!==p&&X[o+3]!==p)z+=1e9;last.fill(-99);rest.fill(0);c.fill(0);w.fill(0);hf.fill(0);li.fill(0);es.fill(0);
     for(const x of bf){last[x[0]]=x[1];rest[x[0]]=x[2]?1:0}
@@ -242,7 +242,7 @@ function solveEkip({n,ids,pm,avail,req,special,before=[],after=[],seed,pen={},zo
       if(q>=0){z+=BOL+pn[d][q]+ara(q,d);last[q]=d;rest[q]=1;c[q]+=.5;hf[p]++;hf[q]++;if(special[d])w[q]+=.5;if(!y)li[q]+=.5}}
     for(const x of af){z+=ara(x[0],n+x[1]);last[x[0]]=n+x[1]}
     let m=0,mw=0,ml=0;for(let p=0;p<P;p++){if(!kp[p])m+=(c[p]-rq[p])/nb;mw+=w[p]/P;if(lid[p])ml+=li[p]/nl}
-    for(let p=0;p<P;p++)z+=denge(c[p]-rq[p],kp[p],m)+25*(w[p]-mw)**2+(hf[p]>1?1e6*(hf[p]-1):0)+(lid[p]?1500*(li[p]-ml)**2:0);return z};
+    for(let p=0;p<P;p++)z+=denge(c[p]-rq[p],kp[p],m)+2500*(w[p]-mw)**2+(hf[p]>1?1e6*(hf[p]-1):0)+(lid[p]?1500*(li[p]-ml)**2:0);return z};
   const uygun=d=>{if(KL[d])for(const [o,p,q] of KL[d])if(X[o]!==p||X[o+1]!==q)return false;for(let i=0;i<4;i++){const p=X[d*4+i];if(p<0)continue;for(let j=0;j<i;j++)if(X[d*4+j]===p)return false;
       const y=i>>1;if(!can[d][p]||(!y&&!lid[p]))return false}return true};
   const sec=a=>a[R()*a.length|0],E=new Int8Array(8);let B,bz=Infinity;
