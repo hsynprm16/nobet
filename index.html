@@ -479,7 +479,7 @@ function sayfaCiz(){const W=1240,H=1754,K=50,G=W-2*K,cv=document.createElement('
   const cizgi=(x,y,w,h,r='#c4c8cf')=>{c.strokeStyle=r;c.lineWidth=1;c.strokeRect(x,y,w,h)};
   let is=0;for(let d=1;d<=N();d++)if(saat(d))is++;
   yaz(`${AY[A]} ${Y} ${EKIP?'sağlıkçı':'sürücü'} nöbet listesi`,K,72,{b:700,p:40,en:G});
-  yaz(`${is} iş günü, kişi başı ${is*8} saat mesai. Toplam ${N()*(EKIP?2:1)} nöbet.${EKIP?' S: ekip sorumlusu, Y: yardımcı sağlık personeli.':''}`,K,112,{p:19,renk:'#555b66',en:G});
+  yaz(`Kişi başı ${is*8} saat mesai`,K,112,{p:19,renk:'#555b66',en:G});
   const bas=(hg(1)+6)%7,hafta=Math.ceil((bas+N())/7),sat=34,oz=S.drivers.length*sat+112,cw=G/7,y0=168,ch=Math.min(190,(H-K-oz-24-y0)/hafta);
   ['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'].forEach((t,i)=>yaz(t,K+cw*(i+.5),y0-15,{b:600,p:17,hiza:'center',renk:i>4?'#7d848e':'#555b66'}));
   for(let d=1;d<=N();d++){const i=bas+d-1,x=K+cw*(i%7),y=y0+ch*(i/7|0),k=kim(d),ust=28,h=(ch-ust)/k.length;
@@ -490,7 +490,7 @@ function sayfaCiz(){const W=1240,H=1754,K=50,G=W-2*K,cv=document.createElement('
     cizgi(x,y,cw,ch,'#8d949e')}
   // kısa özet
   let y=y0+ch*hafta+44;yaz('Kısa özet',K,y,{b:700,p:24});y+=26;
-  const I=S.drivers.map(x=>({x,...ist(x.id)})),sut=[['İsim','',i=>i.x.name,2.5],...EKIP?[['Ünvan','',i=>UNVAN[i.x.u]||'',1.35]]:[],['24 saat','nöbet',i=>i.n],['12 saat','nöbet',i=>i.y],...EKIP?[['Ekip','sorumlusu',i=>i.x.u==='p'?sy(i.so):'–'],['Yardımcı','',i=>sy(i.ya)]]:[],['Hafta sonu','/ tatil',i=>i.h],['Yıllık izin','(gün)',i=>(M.leave[i.x.id]||[]).length||'–'],['Eğitim','(gün)',i=>(M.egt?.[i.x.id]||[]).length||'–'],['Çalışılan','saat',i=>i.w],['Gereken','saat',i=>i.r],['Fazla','mesai',i=>i.f>0?'+'+i.f:i.f<0?'−'+-i.f:'0',1.1]];
+  const art=v=>v>0?'+'+v:v<0?'−'+-v:'0',I=S.drivers.map(x=>({x,...ist(x.id)})),sut=[['İsim','',i=>i.x.name,2.5],...EKIP?[['Ünvan','',i=>UNVAN[i.x.u]||'',1.35]]:[],...EKIP?[['Ekip','sorumlusu',i=>i.x.u==='p'?sy(i.so):'–'],['Yardımcı','',i=>sy(i.ya)]]:[],['Hafta sonu','/ tatil',i=>i.h],['Çalışılan','saat',i=>i.w],['Gereken','saat',i=>i.r],['Önceki aydan','mesai',i=>art(DV[i.x.id]),1.3],['Fazla','mesai',i=>art(i.f),1.1]];
   const top=sut.reduce((a,q)=>a+(q[3]||1),0),bw=G/top;let x=K;
   sut.forEach(([a,b,f,o=1],j)=>{const w=bw*o,sol=j===0||(EKIP&&j===1),hx=sol?x+8:x+w/2,hz=sol?'left':'center';
     if(b){yaz(a,hx,y+12,{p:15,hiza:hz,en:w-6,renk:'#555b66'});yaz(b,hx,y+29,{p:15,hiza:hz,en:w-6,renk:'#555b66'})}else yaz(a,hx,y+21,{p:15,hiza:hz,en:w-6,renk:'#555b66'});
