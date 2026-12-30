@@ -377,17 +377,18 @@ ${EKIP?`<p class="ay2">${x.u==='p'?`<b>${sy(i.so)}</b> kez ekip sorumlusu, `:''}
 // --- işlemler ---
 const arkaSay=r=>{const g=d=>d<1||d>N()?kim(d):calisan(r[d]),t=(i,d)=>g(d).some(x=>x.id===i&&x.s===24);let z=0;for(let d=1;d<=N()+4;d++)z+=g(d).filter(x=>x.s===24&&t(x.id,d-2)&&t(x.id,d-4)).length;for(let d=1;d<=N()+1;d++){const o=g(d-1).filter(x=>x.t!=='gündüz').map(x=>x.id);z+=g(d).filter(x=>o.includes(x.id)).length*1000}return z};
 // Çok izinli aylarda tek arama en iyiyi kaçırabilir: arka arkaya ya da üçüncü günaşırı nöbet kaldıysa başka tohumlarla da denenir, en azı seçilir
-function enIyi(f,tohum){let r=f(tohum),z=arkaSay(r);for(let i=1;z&&i<8;i++){const q=f(tohum+i*7919),y=arkaSay(q);if(y<z){r=q;z=y}}return r}
-function dagitim(tohum){const dv=devirler(key),n=N(),ids=S.drivers.map(x=>x.id),avail=[],special=[],req={},pen={},zor={};
+// Devir varsa tek sayılı denemeler devirsiz yapılır: kurallar devri dengelemekten önce gelir, kalan fark sonraki aya geçer
+function enIyi(f,tohum,kez){let r=f(tohum,0),z=arkaSay(r);for(let i=1;z&&i<kez;i++){const q=f(tohum+i*7919,i),y=arkaSay(q);if(y<z){r=q;z=y}}return r}
+function dagitim(tohum){const dv=devirler(key),n=N(),ids=S.drivers.map(x=>x.id),avail=[],special=[],req={},duz={},pen={},zor={};
   for(let d=1;d<=n;d++){zor[d]=ids.filter(i=>donus(i,d));avail[d]=ids.filter(i=>!yasak(i,d));
     pen[d]={};ids.forEach(i=>{pen[d][i]=var_('istek',i,d)?2e5:0});special[d]=we(d)||!!M.hol[d];}
   const before=[],after=[];for(const t of [-3,-2,-1,0])kim(t).forEach(x=>before.push({id:x.id,d:t,rest:x.t!=='gündüz',tam:x.s===24}));for(const t of [1,2,3,4])kim(n+t).forEach(x=>after.push({id:x.id,d:t,tam:x.s===24}));
-  ids.forEach(i=>{const q=ist(i);req[i]=q.r-q.e*8-dv[i]});M.dv=dv;
-  if(EKIP){const pm=ids.filter(i=>olur('s',i)),r=enIyi(seed=>solveEkip({n,ids,pm,avail,req,special,before,after,seed,pen,zor}),tohum);
+  ids.forEach(i=>{const q=ist(i);duz[i]=q.r-q.e*8;req[i]=duz[i]-dv[i]});M.dv=dv;const kez=ids.some(i=>dv[i])?14:8;
+  if(EKIP){const pm=ids.filter(i=>olur('s',i)),r=enIyi((seed,i)=>solveEkip({n,ids,pm,avail,req:i%2?duz:req,special,before,after,seed,pen,zor}),tohum,kez);
     M.duty=r;M.stale=false;return}
   // İzinden dönen o güne sabitlenir; aynı gün iki kişi dönerse nöbet gündüz ve gece diye paylaşılır
   const sabit=seed=>{const o={};for(let d=1;d<=n;d++){if(!zor[d].length)continue;let [a,b]=zor[d];if(b&&Math.imul(seed^d,0x9E3779B1)<0)[a,b]=[b,a];o[d]={d:a,n:b}}return o};
-  const r=enIyi(seed=>solve({n,ids,avail,fixed:sabit(seed),req,special,before,after,seed,pen}),tohum);
+  const r=enIyi((seed,i)=>solve({n,ids,avail,fixed:sabit(seed),req:i%2?duz:req,special,before,after,seed,pen}),tohum,kez);
   M.duty=r;M.stale=false}
 function git(y,a){const t=new Date(y,a,1);Y=t.getFullYear();A=t.getMonth();key=keyOf(Y,A);M=ALL[key]?cl(ALL[key]):bos(key);ciz()}
 const gec=f=>{if(ready&&!ALL[key]&&Object.keys(M.duty).length)kayAy();git(Y,A+f)};
