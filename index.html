@@ -120,7 +120,8 @@ dialog label{display:flex;align-items:center;gap:10px;min-height:44px}dialog inp
 <div id="yal" hidden><textarea id="ym" rows="4" aria-label="Yedek metni" placeholder="Yedek metnini buraya yapıştırın" style="width:100%;font-family:inherit;font-size:16px;line-height:1.4;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"></textarea><button class="go" id="yt2">Yükle ve şu ankinin yerine koy</button></div></div></section>
 <section class="alt" id="kurallar"><div class="in"><h2>Kurallar</h2><div class="kgr">
 <section><h3>Mesai kuralları</h3><ul>
-<li>Dağıtım, herkesin fazla mesaisini eşitlemeye çalışır; hafta sonu ve tatil nöbetlerini de herkese eşit paylaştırır.</li>
+<li class="ysu">Dağıtım, herkesin fazla mesaisini eşitlemeye çalışır; resmi tatil nöbetlerini de eşit paylaştırır. Hafta sonu nöbetleri eşitlenmez.</li>
+<li class="yek">Dağıtım, herkesin fazla mesaisini eşitlemeye çalışır; hafta sonu ve tatil nöbetlerini de herkese eşit paylaştırır.</li>
 <li>Önceki ay çok mesai alana bu ay daha az, az alana daha çok nöbet yazılır. Fark önceki ayın listesinden otomatik gelir, elle de değiştirilebilir.</li>
 <li>“Fazla mesai istemiyor” işaretli kişiye gereken saati dolduracak kadar nöbet yazılır, fazlası diğerlerine dağıtılır. Nöbetler 12 ve 24 saatlik olduğundan birkaç saat fazla çıkabilir. Kişi azsa zorunlu kurallar önce gelir.</li>
 <li>Kişi kartındaki çubuğun dolu kısmı çalışılan saati (nöbet ve eğitim), dik çizgi o ay yapması gereken saati gösterir.</li>
@@ -396,7 +397,8 @@ const arkaSay=r=>{const g=d=>d<1||d>N()?kim(d):calisan(r[d]),t=(i,d)=>g(d).some(
 function enIyi(f,tohum,kez){let r=f(tohum,0),z=arkaSay(r);for(let i=1;z&&i<kez;i++){const q=f(tohum+i*7919,i),y=arkaSay(q);if(y<z){r=q;z=y}}return r}
 function dagitim(tohum){const dv=devirler(key),n=N(),ids=S.drivers.map(x=>x.id),avail=[],special=[],req={},duz={},pen={},zor={};
   for(let d=1;d<=n;d++){zor[d]=ids.filter(i=>donus(i,d));avail[d]=ids.filter(i=>!yasak(i,d));
-    pen[d]={};ids.forEach(i=>{pen[d][i]=var_('istek',i,d)?2e5:0});special[d]=we(d)||!!M.hol[d];}
+    pen[d]={};ids.forEach(i=>{pen[d][i]=var_('istek',i,d)?2e5:0});special[d]=!!M.hol[d]||(EKIP&&we(d)); // sürücülerde hafta sonu eşitlenmez
+    }
   const before=[],after=[];for(const t of [-3,-2,-1,0])kim(t).forEach(x=>before.push({id:x.id,d:t,rest:x.t!=='gündüz',tam:x.s===24}));for(const t of [1,2,3,4])kim(n+t).forEach(x=>after.push({id:x.id,d:t,tam:x.s===24}));
   ids.forEach(i=>{const q=ist(i);duz[i]=q.r-q.e*8;req[i]=duz[i]-dv[i]});M.dv=dv;const az=ids.filter(i=>D(i).az);M.az=az;const kez=ids.some(i=>dv[i])?14:8;
   // Kilit: kişi sonradan izinli ya da eğitimli olduysa (ya da sorumlu olamıyorsa) kilit düşer, izin önce gelir
