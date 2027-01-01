@@ -119,9 +119,16 @@ dialog label{display:flex;align-items:center;gap:10px;min-height:44px}dialog inp
 <div class="bar" style="padding-top:0"><button id="yk">Yedeği kopyala</button><button id="yy">Yedek yükle</button></div>
 <div id="yal" hidden><textarea id="ym" rows="4" aria-label="Yedek metni" placeholder="Yedek metnini buraya yapıştırın" style="width:100%;font-family:inherit;font-size:16px;line-height:1.4;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"></textarea><button class="go" id="yt2">Yükle ve şu ankinin yerine koy</button></div></div></section>
 <section class="alt" id="kurallar"><div class="in"><h2>Kurallar</h2><div class="kgr">
+<section><h3>Öncelik sırası</h3><ul>
+<li>1. Kesin kurallar: izin, eğitim, nöbetten çıkanın ertesi gün tutmaması, üst üste üçüncü günaşırı 24 saatin olmaması.</li>
+<li>2. İstenmeyen günler.</li>
+<li>3. Günaşırı nöbet olmaması. Yalnızca başka çare yoksa yazılır.</li>
+<li>4. Mesai eşitliği.</li>
+</ul></section>
 <section><h3>Mesai kuralları</h3><ul>
 <li class="ysu">Dağıtım, herkesin fazla mesaisini eşitlemeye çalışır; resmi tatil nöbetlerini de eşit paylaştırır. Hafta sonu nöbetleri eşitlenmez.</li>
 <li class="yek">Dağıtım, herkesin fazla mesaisini eşitlemeye çalışır; hafta sonu ve tatil nöbetlerini de herkese eşit paylaştırır.</li>
+<li>Mesaiyi eşitlemek için günaşırı nöbet yazılmaz. Kalan fark sonraki aya geçer.</li>
 <li>Önceki ay çok mesai alana bu ay daha az, az alana daha çok nöbet yazılır. Fark önceki ayın listesinden otomatik gelir, elle de değiştirilebilir.</li>
 <li>“Fazla mesai istemiyor” işaretli kişiye gereken saati dolduracak kadar nöbet yazılır, fazlası diğerlerine dağıtılır. Nöbetler 12 ve 24 saatlik olduğundan birkaç saat fazla çıkabilir. Kişi azsa zorunlu kurallar önce gelir.</li>
 <li>Kişi kartındaki çubuğun dolu kısmı çalışılan saati (nöbet ve eğitim), dik çizgi o ay yapması gereken saati gösterir.</li>
@@ -170,22 +177,23 @@ window.nobet={oku:async()=>{const v={};for(let i=0;i<localStorage.length;i++){co
   yaz:async(yol,v)=>localStorage.setItem('nobet:'+yol,JSON.stringify(v))};
 {
 /*SOLVER*/
-// Öncelik sırası: yasaklar > nöbetten çıkan ertesi gün tutmaz > üst üste 3. günaşırı 24 saat olmaz (UC) > istekler > mesai eşitliği > 24 saatlik nöbet > nöbetten sonra 2 boş gün
-// Nöbetten çıkan ertesi gün hiç yazılmaz, gece 12 saat de (1e8). İki kural birlikte tutamıyorsa bu korunur, üçüncü günaşırı yazılıp uyarılır
+// Öncelik sırası: yasaklar > nöbetten çıkan ertesi gün tutmaz > üst üste 3. günaşırı 24 saat olmaz (UC) > istekler (pen) > günaşırı olmaması (GA) > mesai eşitliği > 24 saatlik nöbet > nöbetten sonra 2 boş gün
+// Mesai için günaşırı yazılmaz: kalan fark sonraki aya devreder. Son seçimi enIyi() aynı sırayla yapar
+// Nöbetten çıkan ertesi gün hiç yazılmaz, gece 12 saat de (1e9). İki kural birlikte tutamıyorsa bu korunur, üçüncü günaşırı yazılıp uyarılır
 // fixed{d:{d,n}}, before[{id,d:-3..0,rest,tam}] önceki ayın son 4 günü, after[{id,d:1..4,tam}] sonraki ayın ilk 4 günü; tam: 24 saat tuttu
 // az: fazla mesai istemeyenlerin id'leri. Gereken saati dolana kadar yazılır (eksik kalması fazladan ağır), fazlası ortalamayı paylaşan diğerlerine gider
-function solve({n,ids,avail,fixed,req,special,before=[],after=[],seed,pen={},az=[],ga=null}){
+function solve({n,ids,avail,fixed,req,special,before=[],after=[],seed,pen={},az=[]}){
   const BOL=15000; // 12/12 bölmenin bedeli: 30 saatten az fark için bölünmez, kalan fark sonraki aya devreder
   const denge=(x,az,m)=>az?20000*x*x+(x<0?-30000*x:0):20000*(x-m)**2;
   let s=seed>>>0||1;const R=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
   const P=ids.length,ix=id=>ids.indexOf(id),rq=ids.map(i=>req[i]/24),kp=ids.map(i=>az.includes(i)),nb=kp.filter(x=>!x).length||1,av=[],pn=[],free=[];
   for(let d=1;d<=n;d++){av[d]=avail[d].map(ix);pn[d]=ids.map(i=>pen[d]?.[i]||0);if(!fixed[d]&&av[d].length)free.push(d)}
   const bf=before.map(x=>[ix(x.id),x.d,x.rest]).filter(x=>x[0]>=0).sort((x,y)=>x[1]-y[1]),af=after.map(x=>[ix(x.id),x.d]).filter(x=>x[0]>=0).sort((x,y)=>x[1]-y[1]);
-  const last=new Array(P),rest=new Array(P),c=new Array(P),w=new Array(P),hf=new Array(P),G=new Array(n+9).fill(-1);let UC=1e7; // G[gün+4]: o gün 24 saat tutan
+  const last=new Array(P),rest=new Array(P),c=new Array(P),w=new Array(P),hf=new Array(P),G=new Array(n+9).fill(-1);let UC=1e8; // G[gün+4]: o gün 24 saat tutan
   for(const x of before)if(x.tam&&x.d>-4)G[x.d+4]=ix(x.id);for(const x of after)if(x.tam&&x.d<5)G[n+x.d+4]=ix(x.id);
-  const gi=ix(ga),GA=12000;let gn=0;
-  const ara=(p,d)=>{const g=d-last[p];if(g===2&&p===gi)return++gn>3?1e6:4000;return g===1?(rest[p]?1e8:800):g===2?GA:g===3?20:0};
-  const cost=(a,b)=>{let z=0;gn=0;for(let p=0;p<P;p++){last[p]=-99;rest[p]=false;c[p]=w[p]=hf[p]=0}
+  const GA=3e5;
+  const ara=(p,d)=>{const g=d-last[p];return g===1?(rest[p]?1e9:GA):g===2?GA:g===3?20:0};
+  const cost=(a,b)=>{let z=0;for(let p=0;p<P;p++){last[p]=-99;rest[p]=false;c[p]=w[p]=hf[p]=0}
     for(const x of bf){last[x[0]]=x[1];rest[x[0]]=x[2]}
     for(let d=1;d<=n;d++)G[d+4]=b[d]<0?a[d]:-1;
     for(let d=5;d<n+9;d++)if(G[d]>=0&&G[d]===G[d-2]&&G[d]===G[d-4])z+=UC;
@@ -196,10 +204,10 @@ function solve({n,ids,avail,fixed,req,special,before=[],after=[],seed,pen={},az=
     let m=0,mw=0;for(let p=0;p<P;p++){if(!kp[p])m+=(c[p]-rq[p])/nb;mw+=w[p]/P}
     for(let p=0;p<P;p++)z+=denge(c[p]-rq[p],kp[p],m)+2500*(w[p]-mw)**2+(hf[p]>1?1e6*(hf[p]-1):0);return z};
   const sec=d=>av[d][R()*av[d].length|0];let A1,B1,bz=Infinity;
-  for(let r=0;r<4;r++){UC=1e7;const a=[-1],b=[-1];for(let d=1;d<=n;d++){a[d]=fixed[d]?ix(fixed[d].d):av[d].length?sec(d):-1;b[d]=fixed[d]&&fixed[d].n?ix(fixed[d].n):-1}
-    let z=cost(a,b);const al=()=>{if(UC===1e7&&z<bz){bz=z;A1=a.slice();B1=b.slice()}};al();
+  for(let r=0;r<4;r++){UC=1e8;const a=[-1],b=[-1];for(let d=1;d<=n;d++){a[d]=fixed[d]?ix(fixed[d].d):av[d].length?sec(d):-1;b[d]=fixed[d]&&fixed[d].n?ix(fixed[d].n):-1}
+    let z=cost(a,b);const al=()=>{if(UC===1e8&&z<bz){bz=z;A1=a.slice();B1=b.slice()}};al();
     const K=60000;if(r&1){UC=3e3;z=cost(a,b)} // hafif cezayla başlar ki bütün düzen kayabilsin, yarıda asıl ceza gelir
-    if(free.length)for(let k=0;k<K;k++){if(k===K/2&&UC<1e7){UC=1e7;z=cost(a,b);al()}
+    if(free.length)for(let k=0;k<K;k++){if(k===K/2&&UC<1e8){UC=1e8;z=cost(a,b);al()}
       // iki kişi bir gün aralığında topluca yer değiştirir: günaşırı düzen tek tek günlerle kaydırılamaz
       if(P>1&&R()<.03){const p=R()*P|0,q=(p+1+(R()*(P-1)|0))%P,g1=1+(R()*n|0),g2=g1+(R()*(n-g1+1)|0),ya=a.slice(),yb=b.slice(),T=20000*Math.pow(1/20000,k/K),tk=x=>x===p?q:x===q?p:x;let ok=true;
         for(let i=g1;i<=g2&&ok;i++){if(fixed[i])continue;const x=tk(a[i]),y=tk(b[i]);if((x!==a[i]&&!av[i].includes(x))||(y!==b[i]&&!av[i].includes(y)))ok=false;a[i]=x;b[i]=y}
@@ -217,7 +225,7 @@ function solve({n,ids,avail,fixed,req,special,before=[],after=[],seed,pen={},az=
 // zor{d:[id]}: o gün hangi yerde olursa olsun mutlaka nöbetçi olacaklar (izin dönüşü)
 // kilit{d:{s:{d,n},y:{d,n}}}: o yer değişmez, geri kalanı ona göre dağıtılır
 // pm: paramediklerin id listesi. X[d*4+yer*2+yarı]: yarı 0 gündüz ya da 24 saat, 1 gece
-function solveEkip({n,ids,pm,avail,req,special,before=[],after=[],seed,pen={},zor={},az=[],kilit={},ga=null}){
+function solveEkip({n,ids,pm,avail,req,special,before=[],after=[],seed,pen={},zor={},az=[],kilit={}}){
   const BOL=15000; // 12/12 bölmenin bedeli: 30 saatten az fark için bölünmez, kalan fark sonraki aya devreder
   const denge=(x,az,m)=>az?20000*x*x+(x<0?-30000*x:0):20000*(x-m)**2;
   let s=seed>>>0||1;const R=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -228,18 +236,18 @@ function solveEkip({n,ids,pm,avail,req,special,before=[],after=[],seed,pen={},zo
   const KL=[];for(const d in kilit)['s','y'].forEach((g,y)=>{const e=kilit[d][g];if(e)KL[d]=[...(KL[d]||[]),[d*4+y*2,ix(e.d),e.n?ix(e.n):-1]]});
   const bf=before.map(x=>[ix(x.id),x.d,x.rest]).filter(x=>x[0]>=0).sort((x,y)=>x[1]-y[1]),af=after.map(x=>[ix(x.id),x.d]).filter(x=>x[0]>=0).sort((x,y)=>x[1]-y[1]);
   const X=new Int8Array(4*n+4),last=new Int16Array(P),rest=new Uint8Array(P),c=new Float64Array(P),w=new Float64Array(P),hf=new Uint8Array(P),li=new Float64Array(P),es=new Float64Array(P*P),IKILI=300; // büyütülürse nöbet sonrası iki boş gün düzeni bozulur
-  let UC=1e7;const G=new Int8Array(2*n+18).fill(-1),yer={}; // G[(gün+4)*2+yer]: o gün 24 saat tutanlar
+  let UC=1e8;const G=new Int8Array(2*n+18).fill(-1),yer={}; // G[(gün+4)*2+yer]: o gün 24 saat tutanlar
   for(const [L,k] of [[before,4],[after,n+4]])for(const x of L)if(x.tam&&x.d>-4&&x.d<5){const g=x.d+k;yer[g]??=0;if(yer[g]<2)G[g*2+yer[g]++]=ix(x.id)}
-  const gi=ix(ga);let gn=0;
-  const ara=(p,d)=>{const g=d-last[p];if(g===2&&p===gi)return++gn>3?1e6:4000;return g===1?(rest[p]?1e8:800):g===2?12000:g===3?20:0};
+  const GA=3e5;
+  const ara=(p,d)=>{const g=d-last[p];return g===1?(rest[p]?1e9:GA):g===2?GA:g===3?20:0};
   const Z=[];for(const d in zor)for(const i of zor[d])Z.push([d*4,ix(i)]);Z.sort((x,y)=>lid[x[1]]-lid[y[1]]);
-  const cost=()=>{let z=0;gn=0;for(const [o,p] of Z)if(X[o]!==p&&X[o+1]!==p&&X[o+2]!==p&&X[o+3]!==p)z+=1e9;last.fill(-99);rest.fill(0);c.fill(0);w.fill(0);hf.fill(0);li.fill(0);es.fill(0);
+  const cost=()=>{let z=0;for(const [o,p] of Z)if(X[o]!==p&&X[o+1]!==p&&X[o+2]!==p&&X[o+3]!==p)z+=1e10;last.fill(-99);rest.fill(0);c.fill(0);w.fill(0);hf.fill(0);li.fill(0);es.fill(0);
     for(const x of bf){last[x[0]]=x[1];rest[x[0]]=x[2]?1:0}
     for(let d=1;d<=n;d++)for(let y=0;y<2;y++)G[(d+4)*2+y]=X[d*4+y*2+1]<0?X[d*4+y*2]:-1;
     for(let g=10;g<2*n+18;g++){const p=G[g],o=g&~1;if(p>=0&&(G[o-4]===p||G[o-3]===p)&&(G[o-8]===p||G[o-7]===p))z+=UC}
     // aynı anda görevde olan ikili: her yarı gün için yarım; ikiden sonraki tekrar ağır cezalı
     for(let d=1;d<=n;d++){const a=X[d*4],b=X[d*4+2];if(a<0||b<0)continue;for(let i=0;i<2;i++){const p=i&&X[d*4+1]>=0?X[d*4+1]:a,q=i&&X[d*4+3]>=0?X[d*4+3]:b,k=p<q?p*P+q:q*P+p;z+=IKILI*(es[k]+.25)+(es[k]>=2?1500:0);es[k]+=.5}}
-    for(let d=1;d<=n;d++)for(let y=0;y<2;y++){const o=d*4+y*2,p=X[o],q=X[o+1];if(p<0){z+=5e6;continue}const u=q<0?1:.5;
+    for(let d=1;d<=n;d++)for(let y=0;y<2;y++){const o=d*4+y*2,p=X[o],q=X[o+1];if(p<0){z+=5e7;continue}const u=q<0?1:.5;
       z+=pn[d][p]+ara(p,d);last[p]=d;rest[p]=q<0?1:0;c[p]+=u;if(special[d])w[p]+=u;if(!y)li[p]+=u;
       if(q>=0){z+=BOL+pn[d][q]+ara(q,d);last[q]=d;rest[q]=1;c[q]+=.5;hf[p]++;hf[q]++;if(special[d])w[q]+=.5;if(!y)li[q]+=.5}}
     for(const x of af){z+=ara(x[0],n+x[1]);last[x[0]]=n+x[1]}
@@ -248,12 +256,12 @@ function solveEkip({n,ids,pm,avail,req,special,before=[],after=[],seed,pen={},zo
   const uygun=d=>{if(KL[d])for(const [o,p,q] of KL[d])if(X[o]!==p||X[o+1]!==q)return false;for(let i=0;i<4;i++){const p=X[d*4+i];if(p<0)continue;for(let j=0;j<i;j++)if(X[d*4+j]===p)return false;
       const y=i>>1;if(!can[d][p]||(!y&&!lid[p]))return false}return true};
   const sec=a=>a[R()*a.length|0],E=new Int8Array(8);let B,bz=Infinity;
-  for(let r=0;r<4;r++){UC=1e7;X.fill(-1);KL.forEach(L=>L.forEach(([o,p,q])=>{X[o]=p;X[o+1]=q}));
+  for(let r=0;r<4;r++){UC=1e8;X.fill(-1);KL.forEach(L=>L.forEach(([o,p,q])=>{X[o]=p;X[o+1]=q}));
     for(const [o,p] of Z){if([0,1,2,3].some(i=>X[o+i]===p))continue;if(lid[p]&&X[o]<0)X[o]=p;else if(X[o+2]<0)X[o+2]=p}
     for(let d=1;d<=n;d++)for(let y=0;y<2;y++)if(X[d*4+y*2]<0){const a=aday[d*2+y].filter(p=>![0,1,2,3].some(i=>X[d*4+i]===p));if(a.length)X[d*4+y*2]=sec(a)}
-    let z=cost();const al=()=>{if(UC===1e7&&z<bz){bz=z;B=X.slice()}};al();
+    let z=cost();const al=()=>{if(UC===1e8&&z<bz){bz=z;B=X.slice()}};al();
     const K=60000;if(r&1){UC=3e3;z=cost()}
-    if(F.length)for(let k=0;k<K;k++){if(k===K/2&&UC<1e7){UC=1e7;z=cost();al()}
+    if(F.length)for(let k=0;k<K;k++){if(k===K/2&&UC<1e8){UC=1e8;z=cost();al()}
       if(P>1&&R()<.03){const p=R()*P|0,q=(p+1+(R()*(P-1)|0))%P,g1=1+(R()*n|0),g2=g1+(R()*(n-g1+1)|0),yX=X.slice(),T=20000*Math.pow(1/20000,k/K);let ok=true;
         for(let i=g1*4;i<g2*4+4;i++)X[i]=X[i]===p?q:X[i]===q?p:X[i];for(let i=g1;i<=g2&&ok;i++)ok=uygun(i);
         const y=ok?cost():Infinity;if(ok&&(y<=z||R()<Math.exp((z-y)/T))){z=y;al()}else X.set(yX);continue}
@@ -392,30 +400,35 @@ ${EKIP?`<p class="ay2">${x.u==='p'?`<b>${sy(i.so)}</b> kez ekip sorumlusu, `:''}
 
 // --- işlemler ---
 const arkaSay=r=>{const g=d=>d<1||d>N()?kim(d):calisan(r[d]),t=(i,d)=>g(d).some(x=>x.id===i&&x.s===24);let z=0;for(let d=1;d<=N()+4;d++)z+=g(d).filter(x=>x.s===24&&t(x.id,d-2)&&t(x.id,d-4)).length;for(let d=1;d<=N()+1;d++){const o=g(d-1).filter(x=>x.t!=='gündüz').map(x=>x.id);z+=g(d).filter(x=>o.includes(x.id)).length*1000}return z};
-// Çok izinli aylarda tek arama en iyiyi kaçırabilir: arka arkaya ya da üçüncü günaşırı nöbet kaldıysa başka tohumlarla da denenir, en azı seçilir
+// Her aday öncelik sırasıyla puanlanır: [kesin kural, istek, günaşırı, mesai]; önce gelen eşitse sonrakine bakılır
+function puan(r,az,req){const g=d=>d<1||d>N()?kim(d):calisan(r[d]),L=S.drivers.map(x=>({id:x.id,son:-99,h:0,az:az.includes(x.id)}));let kural=arkaSay(r)*10,istek=0,ga=0;
+  for(let d=-3;d<=N()+4;d++){const k=g(d),ic=d>0&&d<=N();if(ic&&!k.length)kural+=1e5;for(const x of L){const q=k.find(y=>y.id===x.id);if(ic&&!q&&donus(x.id,d))kural+=1e4;if(!q)continue;if(ic){x.h+=q.s;if(var_('istek',x.id,d))istek++}if(d>0&&d-x.son<3)ga++;x.son=d}}
+  const f=L.map(x=>x.h-req[x.id]),o=L.filter(x=>!x.az),m=L.reduce((a,x,i)=>x.az?a:a+f[i],0)/(o.length||1);
+  return[kural,istek,ga,L.reduce((a,x,i)=>a+(x.az?f[i]**2:(f[i]-m)**2),0)]}
+const once=(a,b)=>{for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]<b[i];return false};
+// Tek arama en iyiyi kaçırabilir: birkaç tohum denenir, sıraya göre en iyisi seçilir. Kural kaldıysa daha çok denenir
 // Devir varsa tek sayılı denemeler devirsiz yapılır: kurallar devri dengelemekten önce gelir, kalan fark sonraki aya geçer
-function enIyi(f,tohum,kez){let r=f(tohum,0),z=arkaSay(r);for(let i=1;z&&i<kez;i++){const q=f(tohum+i*7919,i),y=arkaSay(q);if(y<z){r=q;z=y}}return r}
+const DENE=6;
+function enIyi(f,tohum,kez,az,req){let r,z;for(let i=0;i<kez&&(i<DENE||z[0]);i++){const q=f(tohum+i*7919,i),y=puan(q,az,req);if(!z||once(y,z)){r=q;z=y}}return r}
 function dagitim(tohum){const dv=devirler(key),n=N(),ids=S.drivers.map(x=>x.id),avail=[],special=[],req={},duz={},pen={},zor={};
   for(let d=1;d<=n;d++){zor[d]=ids.filter(i=>donus(i,d));avail[d]=ids.filter(i=>!yasak(i,d));
-    pen[d]={};ids.forEach(i=>{pen[d][i]=var_('istek',i,d)?2e5:0});special[d]=!!M.hol[d]||(EKIP&&we(d)); // sürücülerde hafta sonu eşitlenmez
-    }
+    pen[d]={};ids.forEach(i=>{pen[d][i]=var_('istek',i,d)?5e6:0});special[d]=!!M.hol[d]||(EKIP&&we(d))} // sürücülerde hafta sonu eşitlenmez
   const before=[],after=[];for(const t of [-3,-2,-1,0])kim(t).forEach(x=>before.push({id:x.id,d:t,rest:x.t!=='gündüz',tam:x.s===24}));for(const t of [1,2,3,4])kim(n+t).forEach(x=>after.push({id:x.id,d:t,tam:x.s===24}));
   ids.forEach(i=>{const q=ist(i);duz[i]=q.r-q.e*8;req[i]=duz[i]-dv[i]});M.dv=dv;const az=ids.filter(i=>D(i).az);M.az=az;const kez=ids.some(i=>dv[i])?14:8;
   // Kilit: kişi sonradan izinli ya da eğitimli olduysa (ya da sorumlu olamıyorsa) kilit düşer, izin önce gelir
   const kilit={},gecer=(e,d,g)=>e?.k&&cal1(e).length&&cal1(e).every(x=>!yasak(x.id,d)&&(!g||olur(g,x.id)))?{d:e.d,...cal1(e)[1]&&{n:e.n}}:null;
   for(let d=1;d<=n;d++){const e=M.duty[d];if(!EKIP){const q=gecer(e,d);if(q)kilit[d]=q}else for(const g of ['s','y']){const q=gecer(e?.[g],d,g);if(q)(kilit[d]??={})[g]=q}}
   const tak=r=>{for(const d in kilit){if(!EKIP)r[d].k=true;else for(const g in kilit[d])r[d][g].k=true}return r};
-  const ga=S.drivers.find(x=>/^hüseyin(\s|$)/.test(x.name.trim().toLocaleLowerCase('tr')))?.id;
-  if(EKIP){const pm=ids.filter(i=>olur('s',i)),r=enIyi((seed,i)=>solveEkip({ga,n,ids,pm,avail,az,req:i%2?duz:req,special,before,after,seed,pen,zor,kilit}),tohum,kez);
+  if(EKIP){const pm=ids.filter(i=>olur('s',i)),r=enIyi((seed,i)=>solveEkip({n,ids,pm,avail,az,req:i%2?duz:req,special,before,after,seed,pen,zor,kilit}),tohum,kez,az,req);
     M.duty=tak(r);M.stale=false;return}
   // İzinden dönen o güne sabitlenir; aynı gün iki kişi dönerse nöbet gündüz ve gece diye paylaşılır
   const sabit=seed=>{const o={};for(let d=1;d<=n;d++){if(!zor[d].length)continue;let [a,b]=zor[d];if(b&&Math.imul(seed^d,0x9E3779B1)<0)[a,b]=[b,a];o[d]={d:a,n:b}}return{...o,...kilit}};
-  const r=enIyi((seed,i)=>solve({ga,n,ids,avail,fixed:sabit(seed),az,req:i%2?duz:req,special,before,after,seed,pen}),tohum,kez);
+  const r=enIyi((seed,i)=>solve({n,ids,avail,fixed:sabit(seed),az,req:i%2?duz:req,special,before,after,seed,pen}),tohum,kez,az,req);
   M.duty=tak(r);M.stale=false}
 function git(y,a){const t=new Date(y,a,1);Y=t.getFullYear();A=t.getMonth();key=keyOf(Y,A);M=ALL[key]?cl(ALL[key]):bos(key);ciz()}
 const gec=f=>{if(ready&&!ALL[key]&&Object.keys(M.duty).length)kayAy();git(Y,A+f)};
 $('geri').onclick=()=>gec(-1);$('ileri').onclick=()=>gec(1);
-$('dagit').onclick=()=>degis(()=>dagitim(Math.random()*2**32));
+$('dagit').onclick=()=>{if(!ready)return;const b=$('dagit');b.textContent='Dağıtılıyor…';b.disabled=true;setTimeout(()=>degis(()=>dagitim(Math.random()*2**32)),50)}; // önce yazı görünsün, sonra hesap başlasın
 $('temiz').onclick=()=>ready&&degis(()=>{M.duty={};M.stale=false});
 $('undo').onclick=()=>{const g=geri.pop();if(!g)return;if(g.o){ALL[g.o.k]=g.o.m;kaydet('months/'+g.o.k,g.o.m)}if(g.k!==key)git(+g.k.slice(0,4),+g.k.slice(5)-1);M=g.m;kayAy();ciz()};
 $('kis').addEventListener('change',e=>{const z=e.target.dataset.az;if(z&&ready){if(e.target.checked)D(z).az=true;else delete D(z).az;kayS();if(Object.keys(M.duty).length){M.stale=true;kayAy()}ciz();$('z-'+z).focus();return}
